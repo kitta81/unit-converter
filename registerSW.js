@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/unit-converter/sw.js', { scope: '/unit-converter/' })})}
