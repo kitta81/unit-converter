@@ -1,0 +1,48 @@
+# 単位変換ツール 設計書
+
+この文書は、単位変換ツールの設計・構成の「正」である。機能の振る舞いについては [spec.md](spec.md)、開発のルールと手順については [AGENTS.md](../AGENTS.md) と [docs/skills/](skills/) を参照。
+
+## 1. 全体構成
+
+- シングルページアプリケーション（SPA）。ビルド成果物は静的ファイルのみで、GitHub Pages（`/unit-converter/`）から配信される。バックエンドはない
+- React + Vite + TypeScript。UIは Mantine。独自CSSは持たない
+- 保存するのは設定（カテゴリ・変換元・変換先）のみで、localStorage に置く。入力値は保存しない。外部サービスとの通信は行わない
+- PWA対応（vite-plugin-pwa、自動更新）
+
+| ファイル                           | 主な公開物                                                                                                                            | 役割                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `src/domain/types.ts`              | `CategoryId` / `UnitDef` / `CategoryDef` / `ConverterSettings`                                                                        | 型の定義                                                    |
+| `src/domain/logic.ts`              | `CATEGORIES` / `convert` / `convertToAll` / `parseInput` / `formatResult` / `normalizeSettings` / `settingsForCategory` / `swapUnits` | 単位定義と変換・検証・表示丸めの純粋関数                    |
+| `src/domain/storage.ts`            | `loadSettings` / `saveSettings`                                                                                                       | localStorage への設定の保存・読み込みと、壊れたデータの防御 |
+| `src/components/ResultDisplay.tsx` | `ResultDisplay`                                                                                                                       | 結果（またはエラー）の表示とコピー                          |
+| `src/App.tsx`                      | `App` コンポーネント                                                                                                                  | 組み立て専用。設定と入力値の状態、保存の同期                |
+| `src/main.tsx`                     | —                                                                                                                                     | エントリポイント                                            |
+
+## 2. 状態と更新
+
+- 設定は React の state で持ち、初期値は localStorage から読み込む。入力値は state のみで保存しない（初期値 `30`）
+- 設定が変わるたびに localStorage へ保存する（`useEffect`）
+- カテゴリ切替時は `settingsForCategory` でそのカテゴリの既定単位に戻す
+- 「入れ替える」は `swapUnits` で変換元・変換先を反転し、直前の結果を有効数字12桁で入力値に戻す（表示用の10桁丸めだと往復で値がずれるため）
+- 結果・エラー・全単位一覧はレンダー時に純粋関数で導出する（派生状態を持たない）
+
+## 3. 変換の計算
+
+- 各単位は基準単位への `factor`（倍率）と `offset`（オフセット）を持ち、`基準値 = 値 * factor + offset`、逆変換は `(基準値 - offset) / factor`
+- 比例変換（長さ・重さ等）は offset = 0。温度は摂氏を基準とし、華氏は factor = 5/9・offset = -160/9、ケルビンは factor = 1・offset = -273.15 とすることで、同じ式でオフセット変換を扱う
+- 基準単位はカテゴリごとに1つ: 長さ=m、重さ=kg、温度=℃、体積=L、面積=m²、速さ=m/s、時間=秒、データ量=バイト
+- 入力検証は `parseInput` が担う: 空・非数値・（温度以外の）負値・絶対零度未満をエラーとし、文言まで返す。絶対零度の判定は摂氏へ変換して行い、浮動小数点誤差の許容（1e-9）を置く
+- 表示丸めは `formatResult`: 有効数字10桁（`Intl.NumberFormat` の `maximumSignificantDigits`、ja-JP でカンマ区切り）、絶対値 1e15 以上・1e-9 未満は指数表記（有効数字7桁、末尾ゼロ除去）
+
+## 4. 保存
+
+- キーは `unit-converter-settings`、形式は `{ version: 1, settings }`（`SCHEMA_VERSION = 1`）
+- 入力値は保存しない
+- 読み込みは防御的に行う: 壊れたJSON・未知のバージョン・settings がオブジェクトでない場合は既定値、未知のカテゴリ・単位は `normalizeSettings` で既定値に寄せる
+- 保存に失敗しても（容量超過等）変換自体は続けられるよう、例外は握りつぶす
+
+## 5. テスト
+
+- ロジック（比例変換・温度のオフセット変換・往復・入力検証・表示丸め・設定の正規化/切替/入れ替え）と保存（往復・壊れたデータ・正規化）は単体テストで検証する
+- 画面は React Testing Library で、既定表示・入力変更・カテゴリ切替・エラー表示・入れ替え・コピー・設定の保存と復元を検証する。Mantine Select のドロップダウンは jsdom では非表示扱いになるため、オプション取得は `hidden: true` で行い、`scrollIntoView` のスタブを `setupTests.ts` に置く
+- E2E（Playwright）はタイトル・既定結果の表示と、入力変更・再読み込み後の設定復元を確認する

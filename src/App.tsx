@@ -1,0 +1,140 @@
+import {
+  Button,
+  Container,
+  Group,
+  MantineProvider,
+  Paper,
+  Select,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { ResultDisplay } from './components/ResultDisplay';
+import {
+  CATEGORIES,
+  convert,
+  convertToAll,
+  formatResult,
+  getCategory,
+  getUnit,
+  parseInput,
+  settingsForCategory,
+  swapUnits,
+} from './domain/logic';
+import { loadSettings, saveSettings } from './domain/storage';
+import type { CategoryId, ConverterSettings } from './domain/types';
+
+export default function App() {
+  const [settings, setSettings] = useState<ConverterSettings>(() => loadSettings());
+  const [input, setInput] = useState('30');
+
+  useEffect(() => {
+    saveSettings(settings);
+  }, [settings]);
+
+  const category = getCategory(settings.category);
+  const unitOptions = category.units.map((u) => ({
+    value: u.id,
+    label: `${u.label} (${u.symbol})`,
+  }));
+  const parsed = parseInput(input, settings.category, settings.fromUnit);
+  const result = parsed.ok
+    ? convert(parsed.value, settings.category, settings.fromUnit, settings.toUnit)
+    : null;
+  const allResults = parsed.ok
+    ? convertToAll(parsed.value, settings.category, settings.fromUnit)
+    : [];
+
+  const handleCategoryChange = (value: string | null) => {
+    if (value === null) return;
+    setSettings(settingsForCategory(value as CategoryId));
+  };
+
+  const handleSwap = () => {
+    // 入れ替え後は、直前の結果を新しい入力にして往復できるようにする
+    // 表示用の丸めより少し高精度に渡し、往復で値がずれないようにする
+    if (result !== null) setInput(String(Number(result.toPrecision(12))));
+    setSettings((prev) => swapUnits(prev));
+  };
+
+  return (
+    <MantineProvider defaultColorScheme="auto">
+      <Container size="sm" py="xl">
+        <Stack gap="lg">
+          <div>
+            <Title order={1}>単位変換ツール</Title>
+            <Text c="dimmed">
+              長さ・重さ・温度・体積・面積・速さ・時間・データ量の単位を変換します。計算はブラウザ内だけで行われます。
+            </Text>
+          </div>
+
+          <Select
+            label="カテゴリ"
+            data={CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
+            value={settings.category}
+            onChange={handleCategoryChange}
+            allowDeselect={false}
+          />
+
+          <TextInput
+            label="変換する値"
+            value={input}
+            onChange={(event) => setInput(event.currentTarget.value)}
+            inputMode="decimal"
+            placeholder="例: 30"
+          />
+
+          <Group grow align="flex-end">
+            <Select
+              label="変換元"
+              data={unitOptions}
+              value={settings.fromUnit}
+              onChange={(value) => value && setSettings({ ...settings, fromUnit: value })}
+              allowDeselect={false}
+            />
+            <Select
+              label="変換先"
+              data={unitOptions}
+              value={settings.toUnit}
+              onChange={(value) => value && setSettings({ ...settings, toUnit: value })}
+              allowDeselect={false}
+            />
+          </Group>
+
+          <Button variant="light" onClick={handleSwap}>
+            入れ替える
+          </Button>
+
+          <ResultDisplay
+            result={result}
+            symbol={getUnit(settings.category, settings.toUnit).symbol}
+            error={parsed.ok ? null : parsed.error}
+          />
+
+          {allResults.length > 0 && (
+            <Paper withBorder p="md" radius="md">
+              <Stack gap="xs">
+                <Text fw={500}>{category.label}の全単位</Text>
+                <Table>
+                  <Table.Tbody>
+                    {allResults.map(({ unit, value }) => (
+                      <Table.Tr key={unit.id}>
+                        <Table.Td>
+                          {unit.label} ({unit.symbol})
+                        </Table.Td>
+                        <Table.Td style={{ textAlign: 'right' }}>{formatResult(value)}</Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Stack>
+            </Paper>
+          )}
+        </Stack>
+      </Container>
+    </MantineProvider>
+  );
+}

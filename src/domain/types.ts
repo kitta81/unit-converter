@@ -1,0 +1,41 @@
+/** 単位のカテゴリID。 */
+export type CategoryId =
+  'length' | 'weight' | 'temperature' | 'volume' | 'area' | 'speed' | 'time' | 'data';
+
+/**
+ * 1つの単位の定義。
+ * 基準単位への変換は `基準値 = 値 * factor + offset`。
+ * 比例変換（長さ・重さ等）は offset = 0、温度のような
+ * オフセット変換（華氏・ケルビン）は offset が非ゼロになる。
+ */
+export interface UnitDef {
+  /** カテゴリ内で一意なID */
+  id: string;
+  /** 表示名（例: センチメートル） */
+  label: string;
+  /** 記号（例: cm） */
+  symbol: string;
+  /** 基準単位への倍率 */
+  factor: number;
+  /** 基準単位へのオフセット（比例変換では0） */
+  offset: number;
+}
+
+/** カテゴリの定義。 */
+export interface CategoryDef {
+  id: CategoryId;
+  label: string;
+  units: UnitDef[];
+  /** カテゴリ切替時の既定の変換元・変換先 */
+  defaultFrom: string;
+  defaultTo: string;
+  /** 負の値を許可するか（温度のみ true） */
+  allowNegative: boolean;
+}
+
+/** 保存する設定（カテゴリと変換元・変換先の選択）。入力値は保存しない。 */
+export interface ConverterSettings {
+  category: CategoryId;
+  fromUnit: string;
+  toUnit: string;
+}

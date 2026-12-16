@@ -1,0 +1,248 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CATEGORIES,
+  DEFAULT_SETTINGS,
+  convert,
+  convertToAll,
+  formatResult,
+  getCategory,
+  getUnit,
+  normalizeSettings,
+  parseInput,
+  settingsForCategory,
+  swapUnits,
+} from './logic';
+
+describe('convert（比例変換）', () => {
+  it('長さ: 100cm は 1m', () => {
+    expect(convert(100, 'length', 'cm', 'm')).toBeCloseTo(1);
+  });
+
+  it('長さ: 1インチは 2.54cm', () => {
+    expect(convert(1, 'length', 'inch', 'cm')).toBeCloseTo(2.54);
+  });
+
+  it('長さ: 1マイルは約1.609km', () => {
+    expect(convert(1, 'length', 'mile', 'km')).toBeCloseTo(1.609344);
+  });
+
+  it('長さ: 1尺は約30.3cm、1間は6尺', () => {
+    expect(convert(1, 'length', 'shaku', 'cm')).toBeCloseTo(30.303, 3);
+    expect(convert(1, 'length', 'ken', 'shaku')).toBeCloseTo(6);
+  });
+
+  it('重さ: 1ポンドは約453.6g', () => {
+    expect(convert(1, 'weight', 'lb', 'g')).toBeCloseTo(453.59237);
+  });
+
+  it('重さ: 1貫は3.75kg、1斤は600g', () => {
+    expect(convert(1, 'weight', 'kan', 'kg')).toBeCloseTo(3.75);
+    expect(convert(1, 'weight', 'kin', 'g')).toBeCloseTo(600);
+  });
+
+  it('体積: 大さじ1は小さじ3、1カップは200mL', () => {
+    expect(convert(1, 'volume', 'tbsp', 'tsp')).toBeCloseTo(3);
+    expect(convert(1, 'volume', 'cup', 'ml')).toBeCloseTo(200);
+  });
+
+  it('体積: 1升は10合で約1.8L', () => {
+    expect(convert(1, 'volume', 'sho', 'go')).toBeCloseTo(10);
+    expect(convert(1, 'volume', 'sho', 'l')).toBeCloseTo(1.8039);
+  });
+
+  it('面積: 1坪は約3.306m²、1haは10000m²', () => {
+    expect(convert(1, 'area', 'tsubo', 'm2')).toBeCloseTo(3.3058, 4);
+    expect(convert(1, 'area', 'ha', 'm2')).toBeCloseTo(10000);
+  });
+
+  it('速さ: 36km/h は 10m/s', () => {
+    expect(convert(36, 'speed', 'kmh', 'ms')).toBeCloseTo(10);
+  });
+
+  it('時間: 1日は24時間、1週は7日', () => {
+    expect(convert(1, 'time', 'day', 'hour')).toBeCloseTo(24);
+    expect(convert(1, 'time', 'week', 'day')).toBeCloseTo(7);
+  });
+
+  it('データ量: 1GB は 1000MB、1GiB は 1024MiB で別物', () => {
+    expect(convert(1, 'data', 'gb', 'mb')).toBeCloseTo(1000);
+    expect(convert(1, 'data', 'gib', 'mib')).toBeCloseTo(1024);
+    expect(convert(1, 'data', 'gb', 'gib')).toBeCloseTo(0.9313, 4);
+  });
+
+  it('同じ単位同士は値がそのまま返る', () => {
+    expect(convert(42, 'length', 'm', 'm')).toBeCloseTo(42);
+    expect(convert(0, 'weight', 'kg', 'lb')).toBe(0);
+  });
+
+  it('往復変換で元の値に戻る', () => {
+    const there = convert(123.45, 'length', 'cm', 'mile');
+    expect(convert(there, 'length', 'mile', 'cm')).toBeCloseTo(123.45);
+  });
+
+  it('未知のカテゴリ・単位は例外になる', () => {
+    expect(() => getCategory('nope' as never)).toThrow(RangeError);
+    expect(() => convert(1, 'length', 'nope', 'm')).toThrow(RangeError);
+    expect(() => getUnit('length', 'kg')).toThrow(RangeError);
+  });
+});
+
+describe('convert（温度のオフセット変換）', () => {
+  it('0℃ は 32℉、100℃ は 212℉', () => {
+    expect(convert(0, 'temperature', 'celsius', 'fahrenheit')).toBeCloseTo(32);
+    expect(convert(100, 'temperature', 'celsius', 'fahrenheit')).toBeCloseTo(212);
+  });
+
+  it('-40℃ は -40℉（一致する点）', () => {
+    expect(convert(-40, 'temperature', 'celsius', 'fahrenheit')).toBeCloseTo(-40);
+    expect(convert(-40, 'temperature', 'fahrenheit', 'celsius')).toBeCloseTo(-40);
+  });
+
+  it('0℃ は 273.15K、0K は -273.15℃', () => {
+    expect(convert(0, 'temperature', 'celsius', 'kelvin')).toBeCloseTo(273.15);
+    expect(convert(0, 'temperature', 'kelvin', 'celsius')).toBeCloseTo(-273.15);
+  });
+
+  it('98.6℉ は 37℃（体温）', () => {
+    expect(convert(98.6, 'temperature', 'fahrenheit', 'celsius')).toBeCloseTo(37);
+  });
+
+  it('温度の往復変換で元の値に戻る', () => {
+    const there = convert(25, 'temperature', 'celsius', 'kelvin');
+    expect(convert(there, 'temperature', 'kelvin', 'celsius')).toBeCloseTo(25);
+  });
+});
+
+describe('convertToAll', () => {
+  it('カテゴリの全単位分の結果を返し、変換元自身は入力値になる', () => {
+    const results = convertToAll(1, 'temperature', 'celsius');
+    expect(results).toHaveLength(getCategory('temperature').units.length);
+    expect(results.find((r) => r.unit.id === 'celsius')?.value).toBeCloseTo(1);
+    expect(results.find((r) => r.unit.id === 'fahrenheit')?.value).toBeCloseTo(33.8);
+  });
+});
+
+describe('parseInput', () => {
+  it('通常の数値・小数・指数表記を受け付ける', () => {
+    expect(parseInput('30', 'length', 'cm')).toEqual({ ok: true, value: 30 });
+    expect(parseInput(' 2.5 ', 'length', 'cm')).toEqual({ ok: true, value: 2.5 });
+    expect(parseInput('1e3', 'length', 'cm')).toEqual({ ok: true, value: 1000 });
+    expect(parseInput('0', 'length', 'cm')).toEqual({ ok: true, value: 0 });
+  });
+
+  it('カンマ区切りを受け付ける', () => {
+    expect(parseInput('1,000', 'length', 'cm')).toEqual({ ok: true, value: 1000 });
+  });
+
+  it('空入力はエラー', () => {
+    const result = parseInput('  ', 'length', 'cm');
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain('入力');
+  });
+
+  it('非数値はエラー', () => {
+    expect(parseInput('abc', 'length', 'cm').ok).toBe(false);
+    expect(parseInput('12a', 'length', 'cm').ok).toBe(false);
+    expect(parseInput('Infinity', 'length', 'cm').ok).toBe(false);
+  });
+
+  it('温度以外では負の値をエラーにする', () => {
+    expect(parseInput('-1', 'length', 'cm').ok).toBe(false);
+    expect(parseInput('-0.5', 'weight', 'kg').ok).toBe(false);
+    expect(parseInput('-1', 'time', 'min').ok).toBe(false);
+  });
+
+  it('温度では負の値を許可する', () => {
+    expect(parseInput('-10', 'temperature', 'celsius')).toEqual({ ok: true, value: -10 });
+    expect(parseInput('-40', 'temperature', 'fahrenheit')).toEqual({ ok: true, value: -40 });
+  });
+
+  it('絶対零度未満はエラー、ちょうどは許可する', () => {
+    expect(parseInput('-273.15', 'temperature', 'celsius').ok).toBe(true);
+    expect(parseInput('-273.16', 'temperature', 'celsius').ok).toBe(false);
+    expect(parseInput('-1', 'temperature', 'kelvin').ok).toBe(false);
+    expect(parseInput('0', 'temperature', 'kelvin').ok).toBe(true);
+    expect(parseInput('-459.67', 'temperature', 'fahrenheit').ok).toBe(true);
+    expect(parseInput('-500', 'temperature', 'fahrenheit').ok).toBe(false);
+  });
+});
+
+describe('formatResult', () => {
+  it('整数と小数をそのまま表示する', () => {
+    expect(formatResult(0)).toBe('0');
+    expect(formatResult(32)).toBe('32');
+    expect(formatResult(2.54)).toBe('2.54');
+    expect(formatResult(-40)).toBe('-40');
+  });
+
+  it('有効数字10桁に丸め、末尾のゼロを落とす', () => {
+    expect(formatResult(1 / 3)).toBe('0.3333333333');
+    expect(formatResult(11.811023622047244)).toBe('11.81102362');
+    expect(formatResult(2.5000000001)).toBe('2.5');
+  });
+
+  it('大きな値はカンマ区切りにする', () => {
+    expect(formatResult(1234567)).toBe('1,234,567');
+    expect(formatResult(1000000)).toBe('1,000,000');
+  });
+
+  it('極端に大きい・小さい値は指数表記にする', () => {
+    expect(formatResult(1.5e16)).toBe('1.5e+16');
+    expect(formatResult(1.23456789e-10)).toBe('1.234568e-10');
+  });
+
+  it('有限でない値はダッシュにする', () => {
+    expect(formatResult(Number.POSITIVE_INFINITY)).toBe('—');
+    expect(formatResult(Number.NaN)).toBe('—');
+  });
+});
+
+describe('設定の正規化・切替・入れ替え', () => {
+  it('既定設定は長さ cm→inch', () => {
+    expect(DEFAULT_SETTINGS).toEqual({ category: 'length', fromUnit: 'cm', toUnit: 'inch' });
+  });
+
+  it('正常な設定はそのまま通る', () => {
+    const settings = { category: 'weight' as const, fromUnit: 'kg', toUnit: 'g' };
+    expect(normalizeSettings(settings)).toEqual(settings);
+  });
+
+  it('未知のカテゴリは既定カテゴリに寄せる', () => {
+    expect(normalizeSettings({ category: 'nope' as never, fromUnit: 'x', toUnit: 'y' })).toEqual(
+      DEFAULT_SETTINGS,
+    );
+    expect(normalizeSettings({})).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('カテゴリに無い単位はそのカテゴリの既定に寄せる', () => {
+    expect(normalizeSettings({ category: 'weight', fromUnit: 'cm', toUnit: 'g' })).toEqual({
+      category: 'weight',
+      fromUnit: 'kg',
+      toUnit: 'g',
+    });
+  });
+
+  it('カテゴリ切替でそのカテゴリの既定単位になる', () => {
+    expect(settingsForCategory('temperature')).toEqual({
+      category: 'temperature',
+      fromUnit: 'celsius',
+      toUnit: 'fahrenheit',
+    });
+  });
+
+  it('入れ替えで変換元と変換先が反転し、2回で元に戻る', () => {
+    const settings = { category: 'length' as const, fromUnit: 'cm', toUnit: 'inch' };
+    const swapped = swapUnits(settings);
+    expect(swapped).toEqual({ category: 'length', fromUnit: 'inch', toUnit: 'cm' });
+    expect(swapUnits(swapped)).toEqual(settings);
+  });
+
+  it('全カテゴリの既定単位が実在し、単位IDが重複しない', () => {
+    for (const category of CATEGORIES) {
+      const ids = category.units.map((u) => u.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids).toContain(category.defaultFrom);
+      expect(ids).toContain(category.defaultTo);
+    }
+  });
+});

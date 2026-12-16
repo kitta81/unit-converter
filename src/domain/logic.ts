@@ -1,0 +1,272 @@
+import type { CategoryDef, CategoryId, ConverterSettings, UnitDef } from './types';
+
+function unit(id: string, label: string, symbol: string, factor: number, offset = 0): UnitDef {
+  return { id, label, symbol, factor, offset };
+}
+
+/**
+ * 対応カテゴリと単位の一覧。
+ * 各カテゴリの基準単位: 長さ=m、重さ=kg、温度=℃、体積=L、面積=m²、
+ * 速さ=m/s、時間=秒、データ量=バイト。
+ */
+export const CATEGORIES: CategoryDef[] = [
+  {
+    id: 'length',
+    label: '長さ',
+    allowNegative: false,
+    defaultFrom: 'cm',
+    defaultTo: 'inch',
+    units: [
+      unit('mm', 'ミリメートル', 'mm', 0.001),
+      unit('cm', 'センチメートル', 'cm', 0.01),
+      unit('m', 'メートル', 'm', 1),
+      unit('km', 'キロメートル', 'km', 1000),
+      unit('inch', 'インチ', 'in', 0.0254),
+      unit('foot', 'フィート', 'ft', 0.3048),
+      unit('yard', 'ヤード', 'yd', 0.9144),
+      unit('mile', 'マイル', 'mi', 1609.344),
+      unit('shaku', '尺', '尺', 10 / 33),
+      unit('ken', '間', '間', 20 / 11),
+    ],
+  },
+  {
+    id: 'weight',
+    label: '重さ',
+    allowNegative: false,
+    defaultFrom: 'kg',
+    defaultTo: 'lb',
+    units: [
+      unit('mg', 'ミリグラム', 'mg', 0.000001),
+      unit('g', 'グラム', 'g', 0.001),
+      unit('kg', 'キログラム', 'kg', 1),
+      unit('t', 'トン', 't', 1000),
+      unit('oz', 'オンス', 'oz', 0.028349523125),
+      unit('lb', 'ポンド', 'lb', 0.45359237),
+      unit('kin', '斤', '斤', 0.6),
+      unit('kan', '貫', '貫', 3.75),
+    ],
+  },
+  {
+    id: 'temperature',
+    label: '温度',
+    allowNegative: true,
+    defaultFrom: 'celsius',
+    defaultTo: 'fahrenheit',
+    units: [
+      unit('celsius', '摂氏', '℃', 1, 0),
+      // ℃ = (℉ - 32) * 5/9 = ℉ * 5/9 - 160/9
+      unit('fahrenheit', '華氏', '℉', 5 / 9, -160 / 9),
+      unit('kelvin', 'ケルビン', 'K', 1, -273.15),
+    ],
+  },
+  {
+    id: 'volume',
+    label: '体積',
+    allowNegative: false,
+    defaultFrom: 'ml',
+    defaultTo: 'cup',
+    units: [
+      unit('ml', 'ミリリットル', 'mL', 0.001),
+      unit('l', 'リットル', 'L', 1),
+      unit('m3', '立方メートル', 'm³', 1000),
+      unit('tsp', '小さじ', '小さじ', 0.005),
+      unit('tbsp', '大さじ', '大さじ', 0.015),
+      unit('cup', 'カップ（200mL）', 'カップ', 0.2),
+      unit('floz', '液量オンス（米）', 'fl oz', 0.0295735295625),
+      unit('gallon', 'ガロン（米）', 'gal', 3.785411784),
+      unit('go', '合', '合', 0.18039),
+      unit('sho', '升', '升', 1.8039),
+    ],
+  },
+  {
+    id: 'area',
+    label: '面積',
+    allowNegative: false,
+    defaultFrom: 'm2',
+    defaultTo: 'tsubo',
+    units: [
+      unit('cm2', '平方センチメートル', 'cm²', 0.0001),
+      unit('m2', '平方メートル', 'm²', 1),
+      unit('ha', 'ヘクタール', 'ha', 10000),
+      unit('km2', '平方キロメートル', 'km²', 1000000),
+      unit('ft2', '平方フィート', 'ft²', 0.09290304),
+      unit('acre', 'エーカー', 'acre', 4046.8564224),
+      unit('tsubo', '坪', '坪', 400 / 121),
+    ],
+  },
+  {
+    id: 'speed',
+    label: '速さ',
+    allowNegative: false,
+    defaultFrom: 'kmh',
+    defaultTo: 'ms',
+    units: [
+      unit('ms', 'メートル毎秒', 'm/s', 1),
+      unit('kmh', 'キロメートル毎時', 'km/h', 1 / 3.6),
+      unit('mph', 'マイル毎時', 'mph', 0.44704),
+      unit('knot', 'ノット', 'kn', 1852 / 3600),
+    ],
+  },
+  {
+    id: 'time',
+    label: '時間',
+    allowNegative: false,
+    defaultFrom: 'min',
+    defaultTo: 'hour',
+    units: [
+      unit('ms', 'ミリ秒', 'ms', 0.001),
+      unit('sec', '秒', '秒', 1),
+      unit('min', '分', '分', 60),
+      unit('hour', '時間', '時間', 3600),
+      unit('day', '日', '日', 86400),
+      unit('week', '週', '週', 604800),
+    ],
+  },
+  {
+    id: 'data',
+    label: 'データ量',
+    allowNegative: false,
+    defaultFrom: 'mb',
+    defaultTo: 'mib',
+    units: [
+      unit('b', 'バイト', 'B', 1),
+      unit('kb', 'キロバイト', 'KB', 1000),
+      unit('mb', 'メガバイト', 'MB', 1000 ** 2),
+      unit('gb', 'ギガバイト', 'GB', 1000 ** 3),
+      unit('tb', 'テラバイト', 'TB', 1000 ** 4),
+      unit('kib', 'キビバイト', 'KiB', 1024),
+      unit('mib', 'メビバイト', 'MiB', 1024 ** 2),
+      unit('gib', 'ギビバイト', 'GiB', 1024 ** 3),
+      unit('tib', 'テビバイト', 'TiB', 1024 ** 4),
+    ],
+  },
+];
+
+export const DEFAULT_SETTINGS: ConverterSettings = {
+  category: 'length',
+  fromUnit: 'cm',
+  toUnit: 'inch',
+};
+
+/** 絶対零度（℃）。これより低い温度は物理的に存在しない。 */
+export const ABSOLUTE_ZERO_CELSIUS = -273.15;
+
+export function getCategory(categoryId: CategoryId): CategoryDef {
+  const category = CATEGORIES.find((c) => c.id === categoryId);
+  if (!category) throw new RangeError(`unknown category: ${categoryId}`);
+  return category;
+}
+
+export function getUnit(categoryId: CategoryId, unitId: string): UnitDef {
+  const found = getCategory(categoryId).units.find((u) => u.id === unitId);
+  if (!found) throw new RangeError(`unknown unit: ${categoryId}/${unitId}`);
+  return found;
+}
+
+function isCategoryId(value: unknown): value is CategoryId {
+  return typeof value === 'string' && CATEGORIES.some((c) => c.id === value);
+}
+
+/**
+ * 設定を正規化する。未知のカテゴリ・単位はそのカテゴリの既定値に寄せる。
+ * 保存データの読み込みとカテゴリ切替の両方で使う。
+ */
+export function normalizeSettings(settings: Partial<ConverterSettings>): ConverterSettings {
+  const categoryId = isCategoryId(settings.category)
+    ? settings.category
+    : DEFAULT_SETTINGS.category;
+  const category = getCategory(categoryId);
+  const valid = (unitId: unknown, fallback: string): string =>
+    typeof unitId === 'string' && category.units.some((u) => u.id === unitId) ? unitId : fallback;
+  return {
+    category: categoryId,
+    fromUnit: valid(settings.fromUnit, category.defaultFrom),
+    toUnit: valid(settings.toUnit, category.defaultTo),
+  };
+}
+
+/** カテゴリを切り替えたときの設定（単位はそのカテゴリの既定に戻す）。 */
+export function settingsForCategory(categoryId: CategoryId): ConverterSettings {
+  const category = getCategory(categoryId);
+  return { category: categoryId, fromUnit: category.defaultFrom, toUnit: category.defaultTo };
+}
+
+/** 変換元と変換先を入れ替える。 */
+export function swapUnits(settings: ConverterSettings): ConverterSettings {
+  return { ...settings, fromUnit: settings.toUnit, toUnit: settings.fromUnit };
+}
+
+/**
+ * 値を変換する。基準単位を経由するので、比例変換も
+ * オフセット変換（温度）も同じ式で扱える。
+ */
+export function convert(
+  value: number,
+  categoryId: CategoryId,
+  fromUnitId: string,
+  toUnitId: string,
+): number {
+  const from = getUnit(categoryId, fromUnitId);
+  const to = getUnit(categoryId, toUnitId);
+  const base = value * from.factor + from.offset;
+  return (base - to.offset) / to.factor;
+}
+
+/** 同じカテゴリの全単位への変換結果（変換元自身を含む）。 */
+export function convertToAll(
+  value: number,
+  categoryId: CategoryId,
+  fromUnitId: string,
+): { unit: UnitDef; value: number }[] {
+  return getCategory(categoryId).units.map((unitDef) => ({
+    unit: unitDef,
+    value: convert(value, categoryId, fromUnitId, unitDef.id),
+  }));
+}
+
+export type ParseResult = { ok: true; value: number } | { ok: false; error: string };
+
+/**
+ * 入力文字列を検証して数値にする。
+ * 空・非数値はエラー。負の値は温度カテゴリでのみ許可し、
+ * 温度でも絶対零度未満はエラーにする。
+ */
+export function parseInput(text: string, categoryId: CategoryId, fromUnitId: string): ParseResult {
+  const trimmed = text.trim();
+  if (trimmed === '') return { ok: false, error: '値を入力してください' };
+  // カンマ区切り（1,000）も受け付ける
+  const value = Number(trimmed.replace(/,/g, ''));
+  if (!Number.isFinite(value)) return { ok: false, error: '数値を入力してください' };
+
+  const category = getCategory(categoryId);
+  if (!category.allowNegative && value < 0) {
+    return { ok: false, error: `${category.label}に負の値は使えません` };
+  }
+  if (categoryId === 'temperature') {
+    const celsius = convert(value, categoryId, fromUnitId, 'celsius');
+    // 浮動小数点の誤差で絶対零度ちょうどが弾かれないよう小さな許容を置く
+    if (celsius < ABSOLUTE_ZERO_CELSIUS - 1e-9) {
+      return { ok: false, error: '絶対零度（-273.15℃）より低い温度は存在しません' };
+    }
+  }
+  return { ok: true, value };
+}
+
+/**
+ * 結果を表示用に丸める。有効数字10桁までとし、末尾のゼロは落とす。
+ * 極端に大きい・小さい値は指数表記にする。
+ */
+export function formatResult(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  if (value === 0) return '0';
+  const abs = Math.abs(value);
+  if (abs >= 1e15 || abs < 1e-9) {
+    const [mantissa, exponent] = value.toExponential(6).split('e');
+    return `${trimTrailingZeros(mantissa)}e${exponent}`;
+  }
+  return new Intl.NumberFormat('ja-JP', { maximumSignificantDigits: 10 }).format(value);
+}
+
+function trimTrailingZeros(text: string): string {
+  return text.includes('.') ? text.replace(/\.?0+$/, '') : text;
+}
