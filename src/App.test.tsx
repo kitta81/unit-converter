@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { SETTINGS_KEY } from './domain/storage';
 
@@ -124,5 +124,66 @@ describe('App', () => {
     );
     render(<App />);
     expect(resultText()).toBe('303.15 K');
+  });
+});
+
+describe('App（変換履歴）', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function settle() {
+    act(() => {
+      vi.advanceTimersByTime(800);
+    });
+  }
+
+  it('初期表示は履歴に記録せず、値を変えて安定すると記録する', () => {
+    render(<App />);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByText('まだ履歴はありません')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('変換する値'), { target: { value: '2.54' } });
+    act(() => {
+      vi.advanceTimersByTime(799);
+    });
+    expect(screen.getByText('まだ履歴はありません')).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByRole('heading', { name: '変換履歴（直近5件）' })).toBeInTheDocument();
+    expect(screen.getByText('2.54 cm → 1 in')).toBeInTheDocument();
+    // 履歴はlocalStorageに保存しない（設定キーだけが残る）
+    expect(Object.keys(localStorage)).toEqual([SETTINGS_KEY]);
+    expect(localStorage.getItem(SETTINGS_KEY)).not.toContain('2.54');
+  });
+
+  it('新しい順に表示し、エラー時は記録せず、クリアできる', () => {
+    render(<App />);
+    const input = screen.getByLabelText('変換する値');
+    fireEvent.change(input, { target: { value: '2.54' } });
+    settle();
+    fireEvent.change(input, { target: { value: 'abc' } });
+    settle();
+    fireEvent.change(input, { target: { value: '100' } });
+    settle();
+
+    const items = within(screen.getByRole('list', { name: '変換履歴一覧' })).getAllByRole(
+      'listitem',
+    );
+    expect(items.map((item) => item.textContent)).toEqual([
+      '100 cm → 39.37007874 in',
+      '2.54 cm → 1 in',
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: '履歴をクリア' }));
+    expect(screen.getByText('まだ履歴はありません')).toBeInTheDocument();
   });
 });
