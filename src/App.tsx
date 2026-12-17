@@ -11,10 +11,12 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { HistoryList } from './components/HistoryList';
 import { ResultDisplay } from './components/ResultDisplay';
 import {
   CATEGORIES,
+  addToHistory,
   convert,
   convertToAll,
   formatResult,
@@ -25,7 +27,7 @@ import {
   swapUnits,
 } from './domain/logic';
 import { loadSettings, saveSettings } from './domain/storage';
-import type { CategoryId, ConverterSettings } from './domain/types';
+import type { CategoryId, ConversionHistoryEntry, ConverterSettings } from './domain/types';
 
 export default function App() {
   const [settings, setSettings] = useState<ConverterSettings>(() => loadSettings());
@@ -47,6 +49,34 @@ export default function App() {
   const allResults = parsed.ok
     ? convertToAll(parsed.value, settings.category, settings.fromUnit)
     : [];
+
+  // 変換履歴は画面内のみで保持し、localStorageには保存しない（入力値を保存しない方針）
+  const [history, setHistory] = useState<ConversionHistoryEntry[]>([]);
+  const inputValue = parsed.ok ? parsed.value : null;
+  const conversionKey =
+    inputValue === null
+      ? null
+      : `${settings.category}|${settings.fromUnit}|${settings.toUnit}|${inputValue}`;
+  // 初期表示の変換は記録しないため、最初に見た変換を「記録済み」として覚えておく
+  const recordedKeyRef = useRef<string | null>(conversionKey);
+
+  useEffect(() => {
+    if (conversionKey === null || inputValue === null || result === null) return;
+    if (conversionKey === recordedKeyRef.current) return;
+    // 入力途中の値で履歴が埋まらないよう、800ms安定してから記録する
+    const entry: ConversionHistoryEntry = {
+      category: settings.category,
+      fromUnit: settings.fromUnit,
+      toUnit: settings.toUnit,
+      inputValue,
+      resultValue: result,
+    };
+    const timer = setTimeout(() => {
+      recordedKeyRef.current = conversionKey;
+      setHistory((prev) => addToHistory(prev, entry));
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [conversionKey, inputValue, result, settings.category, settings.fromUnit, settings.toUnit]);
 
   const handleCategoryChange = (value: string | null) => {
     if (value === null) return;
@@ -113,6 +143,8 @@ export default function App() {
             symbol={getUnit(settings.category, settings.toUnit).symbol}
             error={parsed.ok ? null : parsed.error}
           />
+
+          <HistoryList history={history} onClear={() => setHistory([])} />
 
           {allResults.length > 0 && (
             <Paper withBorder p="md" radius="md">

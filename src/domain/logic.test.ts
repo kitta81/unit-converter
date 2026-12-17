@@ -14,6 +14,7 @@ import {
   settingsForCategory,
   swapUnits,
 } from './logic';
+import type { ConversionHistoryEntry } from './types';
 
 describe('convert（比例変換）', () => {
   it('長さ: 100cm は 1m', () => {
@@ -250,7 +251,7 @@ describe('設定の正規化・切替・入れ替え', () => {
 });
 
 describe('addToHistory（変換履歴）', () => {
-  const entry = (inputValue: number) => ({
+  const entry = (inputValue: number): ConversionHistoryEntry => ({
     category: 'length' as const,
     fromUnit: 'cm',
     toUnit: 'inch',
@@ -264,7 +265,7 @@ describe('addToHistory（変換履歴）', () => {
   });
 
   it('直近5件までしか保持しない', () => {
-    let history: ReturnType<typeof entry>[] = [];
+    let history: ConversionHistoryEntry[] = [];
     for (const value of [1, 2, 3, 4, 5, 6, 7]) history = addToHistory(history, entry(value));
     expect(HISTORY_LIMIT).toBe(5);
     expect(history.map((h) => h.inputValue)).toEqual([7, 6, 5, 4, 3]);

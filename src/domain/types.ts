@@ -39,3 +39,12 @@ export interface ConverterSettings {
   fromUnit: string;
   toUnit: string;
 }
+
+/** 変換履歴の1件。画面内（メモリ上）のみで保持し、保存はしない。 */
+export interface ConversionHistoryEntry {
+  category: CategoryId;
+  fromUnit: string;
+  toUnit: string;
+  inputValue: number;
+  resultValue: number;
+}
