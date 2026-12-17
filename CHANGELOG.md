@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.2.0...unit-converter-v0.3.0) (2026-12-17)
+
+
+### 新機能
+
+* 変換結果の履歴（直近5件）を表示する ([#9](https://github.com/kitta81/unit-converter/issues/9)) ([ffdbbc6](https://github.com/kitta81/unit-converter/commit/ffdbbc6e96df10006a0a5130a69ecc40ca5aaf79))
+
 ## [0.2.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.1.0...unit-converter-v0.2.0) (2026-12-16)
 
 
