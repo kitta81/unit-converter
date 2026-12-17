@@ -27,10 +27,8 @@ export function HistoryList({ history, onClear }: HistoryListProps) {
           </Text>
         ) : (
           <List aria-label="変換履歴一覧" spacing="xs">
-            {history.map((entry, index) => (
-              <List.Item
-                key={`${index}-${entry.category}-${entry.fromUnit}-${entry.toUnit}-${entry.inputValue}`}
-              >
+            {history.map((entry) => (
+              <List.Item key={entry.id}>
                 <Text ff="monospace" size="sm" style={{ wordBreak: 'break-all' }}>
                   {`${formatResult(entry.inputValue)} ${getUnit(entry.category, entry.fromUnit).symbol} → ${formatResult(entry.resultValue)} ${getUnit(entry.category, entry.toUnit).symbol}`}
                 </Text>

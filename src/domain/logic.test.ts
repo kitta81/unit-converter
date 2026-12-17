@@ -252,6 +252,7 @@ describe('設定の正規化・切替・入れ替え', () => {
 
 describe('addToHistory（変換履歴）', () => {
   const entry = (inputValue: number): ConversionHistoryEntry => ({
+    id: `entry-${inputValue}`,
     category: 'length' as const,
     fromUnit: 'cm',
     toUnit: 'inch',

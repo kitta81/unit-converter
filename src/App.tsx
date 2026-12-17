@@ -65,6 +65,7 @@ export default function App() {
     if (conversionKey === recordedKeyRef.current) return;
     // 入力途中の値で履歴が埋まらないよう、800ms安定してから記録する
     const entry: ConversionHistoryEntry = {
+      id: crypto.randomUUID(),
       category: settings.category,
       fromUnit: settings.fromUnit,
       toUnit: settings.toUnit,
