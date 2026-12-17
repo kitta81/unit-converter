@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CATEGORIES,
+  HISTORY_LIMIT,
+  addToHistory,
   DEFAULT_SETTINGS,
   convert,
   convertToAll,
@@ -12,6 +14,7 @@ import {
   settingsForCategory,
   swapUnits,
 } from './logic';
+import type { ConversionHistoryEntry } from './types';
 
 describe('convert（比例変換）', () => {
   it('長さ: 100cm は 1m', () => {
@@ -244,5 +247,36 @@ describe('設定の正規化・切替・入れ替え', () => {
       expect(ids).toContain(category.defaultFrom);
       expect(ids).toContain(category.defaultTo);
     }
+  });
+});
+
+describe('addToHistory（変換履歴）', () => {
+  const entry = (inputValue: number): ConversionHistoryEntry => ({
+    id: `entry-${inputValue}`,
+    category: 'length' as const,
+    fromUnit: 'cm',
+    toUnit: 'inch',
+    inputValue,
+    resultValue: inputValue / 2.54,
+  });
+
+  it('新しい変換を先頭に追加する', () => {
+    const history = addToHistory(addToHistory([], entry(30)), entry(2.54));
+    expect(history.map((h) => h.inputValue)).toEqual([2.54, 30]);
+  });
+
+  it('直近5件までしか保持しない', () => {
+    let history: ConversionHistoryEntry[] = [];
+    for (const value of [1, 2, 3, 4, 5, 6, 7]) history = addToHistory(history, entry(value));
+    expect(HISTORY_LIMIT).toBe(5);
+    expect(history.map((h) => h.inputValue)).toEqual([7, 6, 5, 4, 3]);
+  });
+
+  it('直前と同一の変換は重複して記録しない', () => {
+    const history = addToHistory([], entry(30));
+    expect(addToHistory(history, entry(30))).toBe(history);
+    // 単位が違えば別の変換として記録する
+    const other = { ...entry(30), toUnit: 'm', resultValue: 0.3 };
+    expect(addToHistory(history, other)).toHaveLength(2);
   });
 });

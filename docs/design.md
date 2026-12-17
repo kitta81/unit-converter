@@ -6,17 +6,18 @@
 
 - シングルページアプリケーション（SPA）。ビルド成果物は静的ファイルのみで、GitHub Pages（`/unit-converter/`）から配信される。バックエンドはない
 - React + Vite + TypeScript。UIは Mantine。独自CSSは持たない
-- 保存するのは設定（カテゴリ・変換元・変換先）のみで、localStorage に置く。入力値は保存しない。外部サービスとの通信は行わない
+- 保存するのは設定（カテゴリ・変換元・変換先）のみで、localStorage に置く。入力値と変換履歴は保存しない（履歴はメモリ上のみ）。外部サービスとの通信は行わない
 - PWA対応（vite-plugin-pwa、自動更新）
 
-| ファイル                           | 主な公開物                                                                                                                            | 役割                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `src/domain/types.ts`              | `CategoryId` / `UnitDef` / `CategoryDef` / `ConverterSettings`                                                                        | 型の定義                                                    |
-| `src/domain/logic.ts`              | `CATEGORIES` / `convert` / `convertToAll` / `parseInput` / `formatResult` / `normalizeSettings` / `settingsForCategory` / `swapUnits` | 単位定義と変換・検証・表示丸めの純粋関数                    |
-| `src/domain/storage.ts`            | `loadSettings` / `saveSettings`                                                                                                       | localStorage への設定の保存・読み込みと、壊れたデータの防御 |
-| `src/components/ResultDisplay.tsx` | `ResultDisplay`                                                                                                                       | 結果（またはエラー）の表示とコピー                          |
-| `src/App.tsx`                      | `App` コンポーネント                                                                                                                  | 組み立て専用。設定と入力値の状態、保存の同期                |
-| `src/main.tsx`                     | —                                                                                                                                     | エントリポイント                                            |
+| ファイル                           | 主な公開物                                                                                                                                                               | 役割                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `src/domain/types.ts`              | `CategoryId` / `UnitDef` / `CategoryDef` / `ConverterSettings` / `ConversionHistoryEntry`                                                                                | 型の定義                                                    |
+| `src/domain/logic.ts`              | `CATEGORIES` / `convert` / `convertToAll` / `parseInput` / `formatResult` / `normalizeSettings` / `settingsForCategory` / `swapUnits` / `addToHistory` / `HISTORY_LIMIT` | 単位定義と変換・検証・表示丸め・履歴追加の純粋関数          |
+| `src/domain/storage.ts`            | `loadSettings` / `saveSettings`                                                                                                                                          | localStorage への設定の保存・読み込みと、壊れたデータの防御 |
+| `src/components/ResultDisplay.tsx` | `ResultDisplay`                                                                                                                                                          | 結果（またはエラー）の表示とコピー                          |
+| `src/components/HistoryList.tsx`   | `HistoryList`                                                                                                                                                            | 変換履歴（直近5件）の表示とクリア                           |
+| `src/App.tsx`                      | `App` コンポーネント                                                                                                                                                     | 組み立て専用。設定と入力値の状態、保存の同期                |
+| `src/main.tsx`                     | —                                                                                                                                                                        | エントリポイント                                            |
 
 ## 2. 状態と更新
 
@@ -25,6 +26,7 @@
 - カテゴリ切替時は `settingsForCategory` でそのカテゴリの既定単位に戻す
 - 「入れ替える」は `swapUnits` で変換元・変換先を反転し、直前の結果を有効数字12桁で入力値に戻す（表示用の10桁丸めだと往復で値がずれるため）
 - 結果・エラー・全単位一覧はレンダー時に純粋関数で導出する（派生状態を持たない）
+- 変換履歴は state で持ち、変換が800ms安定したら `addToHistory` で先頭に追加して直近5件に切り詰める（入力途中の値で埋まらないためのデバウンス）。初期表示の変換は記録済みとして扱い記録しない。直前と同一の変換は `addToHistory` が重複を弾く。履歴は保存しない
 
 ## 3. 変換の計算
 
@@ -37,12 +39,12 @@
 ## 4. 保存
 
 - キーは `unit-converter-settings`、形式は `{ version: 1, settings }`（`SCHEMA_VERSION = 1`）
-- 入力値は保存しない
+- 入力値と変換履歴は保存しない
 - 読み込みは防御的に行う: 壊れたJSON・未知のバージョン・settings がオブジェクトでない場合は既定値、未知のカテゴリ・単位は `normalizeSettings` で既定値に寄せる
 - 保存に失敗しても（容量超過等）変換自体は続けられるよう、例外は握りつぶす
 
 ## 5. テスト
 
-- ロジック（比例変換・温度のオフセット変換・往復・入力検証・表示丸め・設定の正規化/切替/入れ替え）と保存（往復・壊れたデータ・正規化）は単体テストで検証する
-- 画面は React Testing Library で、既定表示・入力変更・カテゴリ切替・エラー表示・入れ替え・コピー・設定の保存と復元を検証する。Mantine Select のドロップダウンは jsdom では非表示扱いになるため、オプション取得は `hidden: true` で行い、`scrollIntoView` のスタブを `setupTests.ts` に置く
+- ロジック（比例変換・温度のオフセット変換・往復・入力検証・表示丸め・設定の正規化/切替/入れ替え・履歴の追加/上限/重複排除）と保存（往復・壊れたデータ・正規化）は単体テストで検証する
+- 画面は React Testing Library で、既定表示・入力変更・カテゴリ切替・エラー表示・入れ替え・コピー・設定の保存と復元・変換履歴（デバウンス記録・初期表示の非記録・エラー時の非記録・クリア・非保存）を検証する。Mantine Select のドロップダウンは jsdom では非表示扱いになるため、オプション取得は `hidden: true` で行い、`scrollIntoView` のスタブを `setupTests.ts` に置く
 - E2E（Playwright）はタイトル・既定結果の表示と、入力変更・再読み込み後の設定復元を確認する

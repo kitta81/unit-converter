@@ -1,4 +1,10 @@
-import type { CategoryDef, CategoryId, ConverterSettings, UnitDef } from './types';
+import type {
+  CategoryDef,
+  CategoryId,
+  ConversionHistoryEntry,
+  ConverterSettings,
+  UnitDef,
+} from './types';
 
 function unit(id: string, label: string, symbol: string, factor: number, offset = 0): UnitDef {
   return { id, label, symbol, factor, offset };
@@ -269,4 +275,29 @@ export function formatResult(value: number): string {
 
 function trimTrailingZeros(text: string): string {
   return text.includes('.') ? text.replace(/\.?0+$/, '') : text;
+}
+
+/** 変換履歴の保持件数（直近何件まで表示するか）。 */
+export const HISTORY_LIMIT = 5;
+
+/**
+ * 変換履歴に1件追加する。新しい順に並べ、直近 HISTORY_LIMIT 件まで保持する。
+ * 直前と同一の変換（カテゴリ・変換元・変換先・入力値が同じ）は重複記録せず、
+ * その場合は元の配列をそのまま返す。
+ */
+export function addToHistory(
+  history: ConversionHistoryEntry[],
+  entry: ConversionHistoryEntry,
+): ConversionHistoryEntry[] {
+  const latest = history[0];
+  if (
+    latest &&
+    latest.category === entry.category &&
+    latest.fromUnit === entry.fromUnit &&
+    latest.toUnit === entry.toUnit &&
+    latest.inputValue === entry.inputValue
+  ) {
+    return history;
+  }
+  return [entry, ...history].slice(0, HISTORY_LIMIT);
 }

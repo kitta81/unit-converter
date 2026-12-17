@@ -31,7 +31,7 @@
 
 - 長さ・重さ・温度・体積・面積・速さ・時間・データ量の単位を変換するミニアプリ。公開先は GitHub Pages（https://kitta81.github.io/unit-converter/）
 - UIライブラリは Mantine。独自CSSは持たない方針
-- バックエンド・ログイン・クラウド同期・エラー監視はない。保存するのは設定（カテゴリ・変換元・変換先）のみで、ブラウザの localStorage に保存し、スキーマバージョンで管理する（現行 `SCHEMA_VERSION = 1`）。入力値は保存しない
+- バックエンド・ログイン・クラウド同期・エラー監視はない。保存するのは設定（カテゴリ・変換元・変換先）のみで、ブラウザの localStorage に保存し、スキーマバージョンで管理する（現行 `SCHEMA_VERSION = 1`）。入力値と変換履歴は保存しない（履歴は画面内のみで直近5件）
 - PWA 対応（vite-plugin-pwa、自動更新）
 - バージョン管理と CHANGELOG 生成は release-please、デプロイは GitHub Actions から gh-pages ブランチへ自動
 
