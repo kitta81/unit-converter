@@ -187,3 +187,70 @@ describe('App（変換履歴）', () => {
     expect(screen.getByText('まだ履歴はありません')).toBeInTheDocument();
   });
 });
+
+describe('App（お気に入り変換）', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('現在の組み合わせをお気に入りに追加でき、保存される', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getByText('まだお気に入りはありません')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'お気に入りに追加' }));
+
+    expect(
+      screen.getByRole('button', {
+        name: 'お気に入りを適用: 長さ センチメートル (cm) → インチ (in)',
+      }),
+    ).toBeInTheDocument();
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+    expect(raw.version).toBe(2);
+    expect(raw.favorites).toHaveLength(1);
+    expect(raw.favorites[0]).toMatchObject({
+      category: 'length',
+      fromUnit: 'cm',
+      toUnit: 'inch',
+    });
+    // 入力値は保存しない
+    expect(localStorage.getItem(SETTINGS_KEY)).not.toContain('"30"');
+  });
+
+  it('登録済みの組み合わせはボタンで削除でき、重複登録されない', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'お気に入りに追加' }));
+    expect(screen.queryByRole('button', { name: 'お気に入りに追加' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'お気に入りから削除' }));
+    expect(screen.getByText('まだお気に入りはありません')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}').favorites).toEqual([]);
+  });
+
+  it('お気に入りをタップすると組み合わせが適用され、個別に削除できる', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        version: 2,
+        settings: { category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+        favorites: [{ id: 'fav-1', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' }],
+      }),
+    );
+    render(<App />);
+    expect(resultText()).toBe('11.81102362 in');
+
+    await user.click(
+      screen.getByRole('button', { name: 'お気に入りを適用: 温度 摂氏 (℃) → ケルビン (K)' }),
+    );
+    expect(resultText()).toBe('303.15 K');
+
+    await user.click(
+      screen.getByRole('button', { name: 'お気に入りを削除: 温度 摂氏 (℃) → ケルビン (K)' }),
+    );
+    expect(screen.getByText('まだお気に入りはありません')).toBeInTheDocument();
+    // 削除しても現在の変換はそのまま
+    expect(resultText()).toBe('303.15 K');
+  });
+});
