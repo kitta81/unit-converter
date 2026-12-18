@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.3.0...unit-converter-v0.4.0) (2026-12-18)
+
+
+### 新機能
+
+* お気に入り変換を保存してワンタップで呼び出せるようにする ([#14](https://github.com/kitta81/unit-converter/issues/14)) ([b9f2ccf](https://github.com/kitta81/unit-converter/commit/b9f2ccf3b7edf2b2f6752212d606278002e122c6))
+
 ## [0.3.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.2.0...unit-converter-v0.3.0) (2026-12-17)
 
 
