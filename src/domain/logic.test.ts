@@ -302,7 +302,10 @@ describe('お気に入り変換', () => {
   });
 
   it('IDを指定して削除できる', () => {
-    const favorites = [fav('fav-1'), { id: 'fav-2', category: 'weight' as const, fromUnit: 'kg', toUnit: 'lb' }];
+    const favorites = [
+      fav('fav-1'),
+      { id: 'fav-2', category: 'weight' as const, fromUnit: 'kg', toUnit: 'lb' },
+    ];
     expect(removeFavorite(favorites, 'fav-1')).toEqual([favorites[1]]);
     expect(removeFavorite(favorites, 'unknown')).toEqual(favorites);
   });

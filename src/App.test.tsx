@@ -235,7 +235,9 @@ describe('App（お気に入り変換）', () => {
       JSON.stringify({
         version: 2,
         settings: { category: 'length', fromUnit: 'cm', toUnit: 'inch' },
-        favorites: [{ id: 'fav-1', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' }],
+        favorites: [
+          { id: 'fav-1', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' },
+        ],
       }),
     );
     render(<App />);
