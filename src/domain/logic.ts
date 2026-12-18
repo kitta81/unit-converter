@@ -3,6 +3,7 @@ import type {
   CategoryId,
   ConversionHistoryEntry,
   ConverterSettings,
+  FavoriteConversion,
   UnitDef,
 } from './types';
 
@@ -300,4 +301,71 @@ export function addToHistory(
     return history;
   }
   return [entry, ...history].slice(0, HISTORY_LIMIT);
+}
+
+/** お気に入りの組み合わせが設定と一致するか。 */
+function isSameConversion(favorite: FavoriteConversion, settings: ConverterSettings): boolean {
+  return (
+    favorite.category === settings.category &&
+    favorite.fromUnit === settings.fromUnit &&
+    favorite.toUnit === settings.toUnit
+  );
+}
+
+/** 現在の組み合わせがお気に入りに登録済みか。 */
+export function isFavorite(favorites: FavoriteConversion[], settings: ConverterSettings): boolean {
+  return favorites.some((favorite) => isSameConversion(favorite, settings));
+}
+
+/**
+ * お気に入りに1件追加する（末尾に追加し、登録順に並べる）。
+ * 同じ組み合わせが既にあれば重複登録せず、元の配列をそのまま返す。
+ */
+export function addFavorite(
+  favorites: FavoriteConversion[],
+  settings: ConverterSettings,
+  id: string,
+): FavoriteConversion[] {
+  if (isFavorite(favorites, settings)) return favorites;
+  return [...favorites, { id, ...settings }];
+}
+
+/** IDを指定してお気に入りを1件削除する。該当がなければそのまま返す。 */
+export function removeFavorite(favorites: FavoriteConversion[], id: string): FavoriteConversion[] {
+  return favorites.filter((favorite) => favorite.id !== id);
+}
+
+/**
+ * 保存データから読んだお気に入りを検証する。
+ * 配列でない場合は空にし、未知のカテゴリ・単位、空のID、
+ * 組み合わせやIDの重複は除外する（既定値へ寄せず読み飛ばす）。
+ */
+export function normalizeFavorites(value: unknown): FavoriteConversion[] {
+  if (!Array.isArray(value)) return [];
+  const result: FavoriteConversion[] = [];
+  for (const item of value) {
+    if (typeof item !== 'object' || item === null) continue;
+    const candidate = item as Partial<FavoriteConversion>;
+    if (typeof candidate.id !== 'string' || candidate.id === '') continue;
+    if (!isCategoryId(candidate.category)) continue;
+    const category = getCategory(candidate.category);
+    if (
+      typeof candidate.fromUnit !== 'string' ||
+      typeof candidate.toUnit !== 'string' ||
+      !category.units.some((u) => u.id === candidate.fromUnit) ||
+      !category.units.some((u) => u.id === candidate.toUnit)
+    ) {
+      continue;
+    }
+    const favorite: FavoriteConversion = {
+      id: candidate.id,
+      category: candidate.category,
+      fromUnit: candidate.fromUnit,
+      toUnit: candidate.toUnit,
+    };
+    if (result.some((existing) => existing.id === favorite.id)) continue;
+    if (isFavorite(result, favorite)) continue;
+    result.push(favorite);
+  }
+  return result;
 }

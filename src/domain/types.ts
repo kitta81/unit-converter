@@ -50,3 +50,12 @@ export interface ConversionHistoryEntry {
   inputValue: number;
   resultValue: number;
 }
+
+/** お気に入り変換の1件（カテゴリ・変換元・変換先の組み合わせ）。localStorageに保存する。 */
+export interface FavoriteConversion {
+  /** 一意なID（リストのkeyと削除の指定用） */
+  id: string;
+  category: CategoryId;
+  fromUnit: string;
+  toUnit: string;
+}

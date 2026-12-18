@@ -1,35 +1,57 @@
-import { DEFAULT_SETTINGS, normalizeSettings } from './logic';
-import type { ConverterSettings } from './types';
+import { DEFAULT_SETTINGS, normalizeFavorites, normalizeSettings } from './logic';
+import type { ConverterSettings, FavoriteConversion } from './types';
 
 /**
- * 設定（カテゴリ・変換元・変換先の選択）だけをlocalStorageに保存する。
- * 入力値は保存しない。
+ * 設定（カテゴリ・変換元・変換先の選択）とお気に入り変換をlocalStorageに保存する。
+ * 入力値と変換履歴は保存しない。
  */
 export const SETTINGS_KEY = 'unit-converter-settings';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
-interface StoredSettings {
-  version: number;
+export interface PersistedState {
   settings: ConverterSettings;
+  favorites: FavoriteConversion[];
 }
 
-export function loadSettings(): ConverterSettings {
+interface StoredState {
+  version: number;
+  settings: ConverterSettings;
+  favorites?: FavoriteConversion[];
+}
+
+function defaultState(): PersistedState {
+  return { settings: { ...DEFAULT_SETTINGS }, favorites: [] };
+}
+
+export function loadPersistedState(): PersistedState {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<StoredSettings>;
-    if (parsed.version !== SCHEMA_VERSION) return { ...DEFAULT_SETTINGS };
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw) as Partial<StoredState>;
+    // v1（設定のみ）と現行v2（設定＋お気に入り）を読む。未知のバージョンは既定値
+    if (parsed.version !== 1 && parsed.version !== SCHEMA_VERSION) return defaultState();
     if (typeof parsed.settings !== 'object' || parsed.settings === null) {
-      return { ...DEFAULT_SETTINGS };
+      return defaultState();
     }
-    return normalizeSettings(parsed.settings);
+    return {
+      settings: normalizeSettings(parsed.settings),
+      // v1にはお気に入りがないので空で始まる（次回保存時にv2へ移行する）
+      favorites: parsed.version === SCHEMA_VERSION ? normalizeFavorites(parsed.favorites) : [],
+    };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return defaultState();
   }
 }
 
-export function saveSettings(settings: ConverterSettings): void {
-  const stored: StoredSettings = { version: SCHEMA_VERSION, settings: normalizeSettings(settings) };
+export function savePersistedState(
+  settings: ConverterSettings,
+  favorites: FavoriteConversion[],
+): void {
+  const stored: StoredState = {
+    version: SCHEMA_VERSION,
+    settings: normalizeSettings(settings),
+    favorites: normalizeFavorites(favorites),
+  };
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(stored));
   } catch {

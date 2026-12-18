@@ -12,30 +12,41 @@ import {
   Title,
 } from '@mantine/core';
 import { useEffect, useRef, useState } from 'react';
+import { FavoriteList } from './components/FavoriteList';
 import { HistoryList } from './components/HistoryList';
 import { ResultDisplay } from './components/ResultDisplay';
 import {
   CATEGORIES,
+  addFavorite,
   addToHistory,
   convert,
   convertToAll,
   formatResult,
   getCategory,
   getUnit,
+  isFavorite,
   parseInput,
+  removeFavorite,
   settingsForCategory,
   swapUnits,
 } from './domain/logic';
-import { loadSettings, saveSettings } from './domain/storage';
-import type { CategoryId, ConversionHistoryEntry, ConverterSettings } from './domain/types';
+import { loadPersistedState, savePersistedState } from './domain/storage';
+import type {
+  CategoryId,
+  ConversionHistoryEntry,
+  ConverterSettings,
+  FavoriteConversion,
+} from './domain/types';
 
 export default function App() {
-  const [settings, setSettings] = useState<ConverterSettings>(() => loadSettings());
+  const [initialState] = useState(loadPersistedState);
+  const [settings, setSettings] = useState<ConverterSettings>(initialState.settings);
+  const [favorites, setFavorites] = useState<FavoriteConversion[]>(initialState.favorites);
   const [input, setInput] = useState('30');
 
   useEffect(() => {
-    saveSettings(settings);
-  }, [settings]);
+    savePersistedState(settings, favorites);
+  }, [settings, favorites]);
 
   const category = getCategory(settings.category);
   const unitOptions = category.units.map((u) => ({
@@ -82,6 +93,30 @@ export default function App() {
   const handleCategoryChange = (value: string | null) => {
     if (value === null) return;
     setSettings(settingsForCategory(value as CategoryId));
+  };
+
+  const currentIsFavorite = isFavorite(favorites, settings);
+
+  const handleToggleFavorite = () => {
+    if (currentIsFavorite) {
+      const target = favorites.find(
+        (favorite) =>
+          favorite.category === settings.category &&
+          favorite.fromUnit === settings.fromUnit &&
+          favorite.toUnit === settings.toUnit,
+      );
+      if (target) setFavorites((prev) => removeFavorite(prev, target.id));
+    } else {
+      setFavorites((prev) => addFavorite(prev, settings, crypto.randomUUID()));
+    }
+  };
+
+  const handleApplyFavorite = (favorite: FavoriteConversion) => {
+    setSettings({
+      category: favorite.category,
+      fromUnit: favorite.fromUnit,
+      toUnit: favorite.toUnit,
+    });
   };
 
   const handleSwap = () => {
@@ -135,14 +170,25 @@ export default function App() {
             />
           </Group>
 
-          <Button variant="light" onClick={handleSwap}>
-            入れ替える
-          </Button>
+          <Group grow>
+            <Button variant="light" onClick={handleSwap}>
+              入れ替える
+            </Button>
+            <Button variant={currentIsFavorite ? 'filled' : 'light'} onClick={handleToggleFavorite}>
+              {currentIsFavorite ? 'お気に入りから削除' : 'お気に入りに追加'}
+            </Button>
+          </Group>
 
           <ResultDisplay
             result={result}
             symbol={getUnit(settings.category, settings.toUnit).symbol}
             error={parsed.ok ? null : parsed.error}
+          />
+
+          <FavoriteList
+            favorites={favorites}
+            onApply={handleApplyFavorite}
+            onRemove={(id) => setFavorites((prev) => removeFavorite(prev, id))}
           />
 
           <HistoryList history={history} onClear={() => setHistory([])} />
