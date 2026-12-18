@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   CATEGORIES,
   HISTORY_LIMIT,
+  addFavorite,
   addToHistory,
+  isFavorite,
+  normalizeFavorites,
+  removeFavorite,
   DEFAULT_SETTINGS,
   convert,
   convertToAll,
@@ -14,7 +18,7 @@ import {
   settingsForCategory,
   swapUnits,
 } from './logic';
-import type { ConversionHistoryEntry } from './types';
+import type { ConversionHistoryEntry, FavoriteConversion } from './types';
 
 describe('convert（比例変換）', () => {
   it('長さ: 100cm は 1m', () => {
@@ -278,5 +282,47 @@ describe('addToHistory（変換履歴）', () => {
     // 単位が違えば別の変換として記録する
     const other = { ...entry(30), toUnit: 'm', resultValue: 0.3 };
     expect(addToHistory(history, other)).toHaveLength(2);
+  });
+});
+
+describe('お気に入り変換', () => {
+  const cmToInch = { category: 'length' as const, fromUnit: 'cm', toUnit: 'inch' };
+  const fav = (id: string): FavoriteConversion => ({ id, ...cmToInch });
+
+  it('お気に入りに追加し、登録済みかどうか判定できる', () => {
+    const favorites = addFavorite([], cmToInch, 'fav-1');
+    expect(favorites).toEqual([fav('fav-1')]);
+    expect(isFavorite(favorites, cmToInch)).toBe(true);
+    expect(isFavorite(favorites, { ...cmToInch, toUnit: 'm' })).toBe(false);
+  });
+
+  it('同じ組み合わせは重複登録しない', () => {
+    const favorites = addFavorite([], cmToInch, 'fav-1');
+    expect(addFavorite(favorites, cmToInch, 'fav-2')).toBe(favorites);
+  });
+
+  it('IDを指定して削除できる', () => {
+    const favorites = [
+      fav('fav-1'),
+      { id: 'fav-2', category: 'weight' as const, fromUnit: 'kg', toUnit: 'lb' },
+    ];
+    expect(removeFavorite(favorites, 'fav-1')).toEqual([favorites[1]]);
+    expect(removeFavorite(favorites, 'unknown')).toEqual(favorites);
+  });
+
+  it('normalizeFavoritesは不正・重複な項目を除外する', () => {
+    expect(normalizeFavorites('x')).toEqual([]);
+    expect(
+      normalizeFavorites([
+        fav('fav-1'),
+        fav('fav-2'), // 同じ組み合わせの重複
+        { id: 'fav-1', category: 'weight', fromUnit: 'kg', toUnit: 'lb' }, // ID重複
+        { id: 'fav-3', category: 'unknown', fromUnit: 'cm', toUnit: 'inch' },
+        { id: 'fav-4', category: 'length', fromUnit: 'kg', toUnit: 'inch' },
+        { id: '', category: 'length', fromUnit: 'm', toUnit: 'km' },
+        null,
+        'x',
+      ]),
+    ).toEqual([fav('fav-1')]);
   });
 });
