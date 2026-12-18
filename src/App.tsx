@@ -107,7 +107,9 @@ export default function App() {
       );
       if (target) setFavorites((prev) => removeFavorite(prev, target.id));
     } else {
-      setFavorites((prev) => addFavorite(prev, settings, crypto.randomUUID()));
+      // ID生成は状態更新関数の外で行う（updaterは純粋関数であるべきため）
+      const id = crypto.randomUUID();
+      setFavorites((prev) => addFavorite(prev, settings, id));
     }
   };
 
