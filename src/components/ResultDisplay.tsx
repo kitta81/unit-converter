@@ -1,6 +1,7 @@
 import { Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { formatResult } from '../domain/logic';
+import type { DecimalPlaces } from '../domain/types';
 
 interface ResultDisplayProps {
   /** 変換結果。入力が不正なときは null */
@@ -9,11 +10,13 @@ interface ResultDisplayProps {
   symbol: string;
   /** 入力エラーの文言。正常時は null */
   error: string | null;
+  /** 結果表示の小数点桁数 */
+  decimalPlaces: DecimalPlaces;
 }
 
 /** 変換結果の表示とコピー。 */
-export function ResultDisplay({ result, symbol, error }: ResultDisplayProps) {
-  const text = result === null ? null : `${formatResult(result)} ${symbol}`;
+export function ResultDisplay({ result, symbol, error, decimalPlaces }: ResultDisplayProps) {
+  const text = result === null ? null : `${formatResult(result, decimalPlaces)} ${symbol}`;
   // コピー済み表示は「その結果をコピーしたとき」だけ出す（結果が変わると自動的に戻る）
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const copied = text !== null && copiedText === text;

@@ -13,6 +13,7 @@ import {
   formatResult,
   getCategory,
   getUnit,
+  normalizeDecimalPlaces,
   normalizeSettings,
   parseInput,
   settingsForCategory,
@@ -201,6 +202,40 @@ describe('formatResult', () => {
   it('有限でない値はダッシュにする', () => {
     expect(formatResult(Number.POSITIVE_INFINITY)).toBe('—');
     expect(formatResult(Number.NaN)).toBe('—');
+  });
+
+  it('固定桁では末尾ゼロを含めてその桁数で表示する', () => {
+    expect(formatResult(11.811023622047244, 2)).toBe('11.81');
+    expect(formatResult(1, 2)).toBe('1.00');
+    expect(formatResult(0, 4)).toBe('0.0000');
+    expect(formatResult(1234.5, 2)).toBe('1,234.50');
+    expect(formatResult(2.5, 0)).toBe('3');
+  });
+
+  it('固定桁は指数表記の仮数部にも適用する', () => {
+    expect(formatResult(1.5e16, 2)).toBe('1.50e+16');
+    expect(formatResult(1.23456789e-10, 4)).toBe('1.2346e-10');
+  });
+
+  it('自動は従来どおり有効数字10桁で末尾ゼロを落とす', () => {
+    expect(formatResult(11.811023622047244, 'auto')).toBe('11.81102362');
+    expect(formatResult(1, 'auto')).toBe('1');
+  });
+});
+
+describe('normalizeDecimalPlaces', () => {
+  it('自動と選択可能な桁数はそのまま通る', () => {
+    expect(normalizeDecimalPlaces('auto')).toBe('auto');
+    for (const digits of [0, 2, 4, 6, 8, 10]) {
+      expect(normalizeDecimalPlaces(digits)).toBe(digits);
+    }
+  });
+
+  it('不正な値は自動に寄せる', () => {
+    expect(normalizeDecimalPlaces(3)).toBe('auto');
+    expect(normalizeDecimalPlaces(-2)).toBe('auto');
+    expect(normalizeDecimalPlaces('2')).toBe('auto');
+    expect(normalizeDecimalPlaces(undefined)).toBe('auto');
   });
 });
 
