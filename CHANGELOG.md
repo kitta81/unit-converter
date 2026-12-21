@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.4.0...unit-converter-v0.5.0) (2026-12-21)
+
+
+### 新機能
+
+* 小数点桁数設定を追加する ([#19](https://github.com/kitta81/unit-converter/issues/19)) ([7c8e9e6](https://github.com/kitta81/unit-converter/commit/7c8e9e6483291bedf80f338ba199c86d2931b6eb))
+
 ## [0.4.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.3.0...unit-converter-v0.4.0) (2026-12-18)
 
 
