@@ -16,8 +16,12 @@ async function selectOption(
   index = 0,
 ) {
   await user.click(screen.getByRole('combobox', { name: label }));
-  const options = await screen.findAllByRole('option', { name: optionName, hidden: true });
-  await user.click(options[index]);
+  // Mantine 9.9 では jsdom 上でドロップダウンが非表示のままになり、
+  // option のアクセシブルネームが取れないため、テキストで特定してクリックする
+  const options = screen
+    .getAllByRole('option', { hidden: true })
+    .filter((el) => el.textContent === optionName);
+  fireEvent.click(options[index]);
 }
 
 describe('App', () => {
