@@ -59,3 +59,6 @@ export interface FavoriteConversion {
   fromUnit: string;
   toUnit: string;
 }
+
+/** 結果表示の小数点桁数。'auto' は有効数字10桁で末尾ゼロを落とす従来表示。 */
+export type DecimalPlaces = 'auto' | 0 | 2 | 4 | 6 | 8 | 10;

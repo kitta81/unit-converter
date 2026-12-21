@@ -1,15 +1,17 @@
 import { Button, Group, List, Paper, Stack, Text, Title } from '@mantine/core';
 import { formatResult, getUnit } from '../domain/logic';
-import type { ConversionHistoryEntry } from '../domain/types';
+import type { ConversionHistoryEntry, DecimalPlaces } from '../domain/types';
 
 interface HistoryListProps {
   /** 変換履歴（新しい順、最大5件） */
   history: ConversionHistoryEntry[];
   onClear: () => void;
+  /** 結果表示の小数点桁数（入力値は従来表示） */
+  decimalPlaces: DecimalPlaces;
 }
 
 /** 変換結果の履歴（直近5件）の表示とクリア。履歴は保存されず画面内のみで保持する。 */
-export function HistoryList({ history, onClear }: HistoryListProps) {
+export function HistoryList({ history, onClear, decimalPlaces }: HistoryListProps) {
   return (
     <Paper withBorder p="md" radius="md">
       <Stack gap="xs">
@@ -30,7 +32,7 @@ export function HistoryList({ history, onClear }: HistoryListProps) {
             {history.map((entry) => (
               <List.Item key={entry.id}>
                 <Text ff="monospace" size="sm" style={{ wordBreak: 'break-all' }}>
-                  {`${formatResult(entry.inputValue)} ${getUnit(entry.category, entry.fromUnit).symbol} → ${formatResult(entry.resultValue)} ${getUnit(entry.category, entry.toUnit).symbol}`}
+                  {`${formatResult(entry.inputValue)} ${getUnit(entry.category, entry.fromUnit).symbol} → ${formatResult(entry.resultValue, decimalPlaces)} ${getUnit(entry.category, entry.toUnit).symbol}`}
                 </Text>
               </List.Item>
             ))}

@@ -17,6 +17,7 @@ import { HistoryList } from './components/HistoryList';
 import { ResultDisplay } from './components/ResultDisplay';
 import {
   CATEGORIES,
+  DECIMAL_PLACES_OPTIONS,
   addFavorite,
   addToHistory,
   convert,
@@ -35,6 +36,7 @@ import type {
   CategoryId,
   ConversionHistoryEntry,
   ConverterSettings,
+  DecimalPlaces,
   FavoriteConversion,
 } from './domain/types';
 
@@ -42,11 +44,12 @@ export default function App() {
   const [initialState] = useState(loadPersistedState);
   const [settings, setSettings] = useState<ConverterSettings>(initialState.settings);
   const [favorites, setFavorites] = useState<FavoriteConversion[]>(initialState.favorites);
+  const [decimalPlaces, setDecimalPlaces] = useState<DecimalPlaces>(initialState.decimalPlaces);
   const [input, setInput] = useState('30');
 
   useEffect(() => {
-    savePersistedState(settings, favorites);
-  }, [settings, favorites]);
+    savePersistedState(settings, favorites, decimalPlaces);
+  }, [settings, favorites, decimalPlaces]);
 
   const category = getCategory(settings.category);
   const unitOptions = category.units.map((u) => ({
@@ -181,10 +184,25 @@ export default function App() {
             </Button>
           </Group>
 
+          <Select
+            label="小数点桁数"
+            data={DECIMAL_PLACES_OPTIONS.map((option) => ({
+              value: String(option),
+              label: option === 'auto' ? '自動' : `${option}桁`,
+            }))}
+            value={String(decimalPlaces)}
+            onChange={(value) => {
+              if (value === null) return;
+              setDecimalPlaces(value === 'auto' ? 'auto' : (Number(value) as DecimalPlaces));
+            }}
+            allowDeselect={false}
+          />
+
           <ResultDisplay
             result={result}
             symbol={getUnit(settings.category, settings.toUnit).symbol}
             error={parsed.ok ? null : parsed.error}
+            decimalPlaces={decimalPlaces}
           />
 
           <FavoriteList
@@ -193,7 +211,11 @@ export default function App() {
             onRemove={(id) => setFavorites((prev) => removeFavorite(prev, id))}
           />
 
-          <HistoryList history={history} onClear={() => setHistory([])} />
+          <HistoryList
+            history={history}
+            onClear={() => setHistory([])}
+            decimalPlaces={decimalPlaces}
+          />
 
           {allResults.length > 0 && (
             <Paper withBorder p="md" radius="md">
@@ -206,7 +228,9 @@ export default function App() {
                         <Table.Td>
                           {unit.label} ({unit.symbol})
                         </Table.Td>
-                        <Table.Td style={{ textAlign: 'right' }}>{formatResult(value)}</Table.Td>
+                        <Table.Td style={{ textAlign: 'right' }}>
+                          {formatResult(value, decimalPlaces)}
+                        </Table.Td>
                       </Table.Tr>
                     ))}
                   </Table.Tbody>

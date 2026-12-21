@@ -223,7 +223,7 @@ describe('App（お気に入り変換）', () => {
       }),
     ).toBeInTheDocument();
     const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
-    expect(raw.version).toBe(2);
+    expect(raw.version).toBe(3);
     expect(raw.favorites).toHaveLength(1);
     expect(raw.favorites[0]).toMatchObject({
       category: 'length',

@@ -3,6 +3,7 @@ import type {
   CategoryId,
   ConversionHistoryEntry,
   ConverterSettings,
+  DecimalPlaces,
   FavoriteConversion,
   UnitDef,
 } from './types';
@@ -259,19 +260,44 @@ export function parseInput(text: string, categoryId: CategoryId, fromUnitId: str
   return { ok: true, value };
 }
 
+export const DEFAULT_DECIMAL_PLACES: DecimalPlaces = 'auto';
+
+/** 選択可能な小数点桁数（自動と固定桁）。 */
+export const DECIMAL_PLACES_OPTIONS: DecimalPlaces[] = ['auto', 0, 2, 4, 6, 8, 10];
+
+/** 保存データなどから読んだ小数点桁数を検証する。不正な値は自動に寄せる。 */
+export function normalizeDecimalPlaces(value: unknown): DecimalPlaces {
+  return (DECIMAL_PLACES_OPTIONS as unknown[]).includes(value)
+    ? (value as DecimalPlaces)
+    : DEFAULT_DECIMAL_PLACES;
+}
+
 /**
- * 結果を表示用に丸める。有効数字10桁までとし、末尾のゼロは落とす。
- * 極端に大きい・小さい値は指数表記にする。
+ * 結果を表示用に丸める。自動は有効数字10桁までとし、末尾のゼロは落とす。
+ * 固定桁は末尾ゼロを含めてその桁数で表示する。
+ * 極端に大きい・小さい値は指数表記にする（固定桁は仮数部に適用する）。
  */
-export function formatResult(value: number): string {
+export function formatResult(
+  value: number,
+  decimalPlaces: DecimalPlaces = DEFAULT_DECIMAL_PLACES,
+): string {
   if (!Number.isFinite(value)) return '—';
-  if (value === 0) return '0';
   const abs = Math.abs(value);
-  if (abs >= 1e15 || abs < 1e-9) {
-    const [mantissa, exponent] = value.toExponential(6).split('e');
-    return `${trimTrailingZeros(mantissa)}e${exponent}`;
+  if (abs >= 1e15 || (abs < 1e-9 && value !== 0)) {
+    if (decimalPlaces === 'auto') {
+      const [mantissa, exponent] = value.toExponential(6).split('e');
+      return `${trimTrailingZeros(mantissa)}e${exponent}`;
+    }
+    return value.toExponential(decimalPlaces);
   }
-  return new Intl.NumberFormat('ja-JP', { maximumSignificantDigits: 10 }).format(value);
+  if (decimalPlaces === 'auto') {
+    if (value === 0) return '0';
+    return new Intl.NumberFormat('ja-JP', { maximumSignificantDigits: 10 }).format(value);
+  }
+  return new Intl.NumberFormat('ja-JP', {
+    minimumFractionDigits: decimalPlaces,
+    maximumFractionDigits: decimalPlaces,
+  }).format(value);
 }
 
 function trimTrailingZeros(text: string): string {
