@@ -118,6 +118,19 @@ describe('App', () => {
     expect(raw).not.toContain('30');
   });
 
+  it('小数点桁数を変えると結果と全単位一覧の表示が変わり、保存される', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+    await selectOption(user, '小数点桁数', '2桁');
+    expect(resultText()).toBe('11.81 in');
+    const table = within(screen.getByRole('table'));
+    expect(table.getByText('0.30')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}').decimalPlaces).toBe(2);
+    unmount();
+    render(<App />);
+    expect(resultText()).toBe('11.81 in');
+  });
+
   it('保存済みの設定を復元する', () => {
     localStorage.setItem(
       SETTINGS_KEY,
