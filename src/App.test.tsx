@@ -272,4 +272,28 @@ describe('App（お気に入り変換）', () => {
     // 削除しても現在の変換はそのまま
     expect(resultText()).toBe('303.15 K');
   });
+
+  it('変換元の単位名・記号で検索して候補を絞り込める', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const from = screen.getByRole('combobox', { name: '変換元' });
+    await user.click(from);
+    fireEvent.change(from, { target: { value: 'KM' } });
+    // 変換元・変換先の両方の候補がDOMに残るため、出現数で絞り込みを確認する
+    // （検索前は各単位が2件ずつ、絞り込み後は変換先側の1件だけが残る）
+    const optionTexts = screen
+      .getAllByRole('option', { hidden: true })
+      .map((el) => el.textContent);
+    expect(optionTexts.filter((text) => text === 'キロメートル (km)')).toHaveLength(2);
+    expect(optionTexts.filter((text) => text === 'インチ (in)')).toHaveLength(1);
+  });
+
+  it('検索で該当する単位がないときはその旨を表示する', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const to = screen.getByRole('combobox', { name: '変換先' });
+    await user.click(to);
+    fireEvent.change(to, { target: { value: '存在しない単位' } });
+    expect(await screen.findByText('該当する単位がありません')).toBeInTheDocument();
+  });
 });
