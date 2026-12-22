@@ -10,6 +10,7 @@ import {
   DEFAULT_SETTINGS,
   convert,
   convertToAll,
+  filterUnits,
   formatResult,
   getCategory,
   getUnit,
@@ -359,5 +360,29 @@ describe('お気に入り変換', () => {
         'x',
       ]),
     ).toEqual([fav('fav-1')]);
+  });
+});
+
+describe('filterUnits（単位名の検索絞り込み）', () => {
+  const lengthUnits = getCategory('length').units;
+
+  it('空文字・空白だけの検索では全単位を返す', () => {
+    expect(filterUnits(lengthUnits, '')).toEqual(lengthUnits);
+    expect(filterUnits(lengthUnits, '   ')).toEqual(lengthUnits);
+  });
+
+  it('単位名の部分一致で絞り込む', () => {
+    expect(filterUnits(lengthUnits, 'メートル').map((u) => u.id)).toEqual(['mm', 'cm', 'm', 'km']);
+    expect(filterUnits(lengthUnits, 'インチ').map((u) => u.id)).toEqual(['inch']);
+  });
+
+  it('記号でも絞り込め、大文字小文字を区別しない', () => {
+    expect(filterUnits(lengthUnits, 'KM').map((u) => u.id)).toEqual(['km']);
+    expect(filterUnits(lengthUnits, 'in').map((u) => u.id)).toEqual(['inch']);
+  });
+
+  it('該当がなければ空配列を返し、元の配列を変更しない', () => {
+    expect(filterUnits(lengthUnits, '存在しない単位')).toEqual([]);
+    expect(lengthUnits).toHaveLength(10);
   });
 });
