@@ -372,12 +372,7 @@ describe('filterUnits（単位名の検索絞り込み）', () => {
   });
 
   it('単位名の部分一致で絞り込む', () => {
-    expect(filterUnits(lengthUnits, 'メートル').map((u) => u.id)).toEqual([
-      'mm',
-      'cm',
-      'm',
-      'km',
-    ]);
+    expect(filterUnits(lengthUnits, 'メートル').map((u) => u.id)).toEqual(['mm', 'cm', 'm', 'km']);
     expect(filterUnits(lengthUnits, 'インチ').map((u) => u.id)).toEqual(['inch']);
   });
 

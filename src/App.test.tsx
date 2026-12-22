@@ -281,9 +281,7 @@ describe('App（お気に入り変換）', () => {
     fireEvent.change(from, { target: { value: 'KM' } });
     // 変換元・変換先の両方の候補がDOMに残るため、出現数で絞り込みを確認する
     // （検索前は各単位が2件ずつ、絞り込み後は変換先側の1件だけが残る）
-    const optionTexts = screen
-      .getAllByRole('option', { hidden: true })
-      .map((el) => el.textContent);
+    const optionTexts = screen.getAllByRole('option', { hidden: true }).map((el) => el.textContent);
     expect(optionTexts.filter((text) => text === 'キロメートル (km)')).toHaveLength(2);
     expect(optionTexts.filter((text) => text === 'インチ (in)')).toHaveLength(1);
   });

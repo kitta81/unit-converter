@@ -22,6 +22,7 @@ import {
   addToHistory,
   convert,
   convertToAll,
+  filterUnits,
   formatResult,
   getCategory,
   getUnit,
@@ -56,6 +57,20 @@ export default function App() {
     value: u.id,
     label: `${u.label} (${u.symbol})`,
   }));
+  // 単位名・記号での検索絞り込み（Mantine Select の filter に渡す）
+  const filterUnitOptions = ({
+    options,
+    search,
+  }: {
+    options: ({ value: string; label: string } | { group: unknown; items: unknown[] })[];
+    search: string;
+  }) => {
+    const matchedIds = new Set(filterUnits(category.units, search).map((u) => u.id));
+    return options.filter(
+      (option): option is { value: string; label: string } =>
+        'value' in option && matchedIds.has(option.value),
+    );
+  };
   const parsed = parseInput(input, settings.category, settings.fromUnit);
   const result = parsed.ok
     ? convert(parsed.value, settings.category, settings.fromUnit, settings.toUnit)
@@ -165,6 +180,9 @@ export default function App() {
               value={settings.fromUnit}
               onChange={(value) => value && setSettings({ ...settings, fromUnit: value })}
               allowDeselect={false}
+              searchable
+              filter={filterUnitOptions}
+              nothingFoundMessage="該当する単位がありません"
             />
             <Select
               label="変換先"
@@ -172,6 +190,9 @@ export default function App() {
               value={settings.toUnit}
               onChange={(value) => value && setSettings({ ...settings, toUnit: value })}
               allowDeselect={false}
+              searchable
+              filter={filterUnitOptions}
+              nothingFoundMessage="該当する単位がありません"
             />
           </Group>
 

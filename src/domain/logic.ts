@@ -199,6 +199,21 @@ export function settingsForCategory(categoryId: CategoryId): ConverterSettings {
   return { category: categoryId, fromUnit: category.defaultFrom, toUnit: category.defaultTo };
 }
 
+/**
+ * 単位名（ラベル）と記号で単位を検索絞り込みする。
+ * 部分一致で、大文字小文字は区別しない。空文字・空白だけなら全単位を返す。
+ * 元の配列は変更しない。
+ */
+export function filterUnits(units: UnitDef[], query: string): UnitDef[] {
+  const normalized = query.trim().toLowerCase();
+  if (normalized === '') return [...units];
+  return units.filter(
+    (unitDef) =>
+      unitDef.label.toLowerCase().includes(normalized) ||
+      unitDef.symbol.toLowerCase().includes(normalized),
+  );
+}
+
 /** 変換元と変換先を入れ替える。 */
 export function swapUnits(settings: ConverterSettings): ConverterSettings {
   return { ...settings, fromUnit: settings.toUnit, toUnit: settings.fromUnit };
