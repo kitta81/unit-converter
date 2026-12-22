@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.5.0...unit-converter-v0.6.0) (2026-12-22)
+
+
+### 新機能
+
+* 単位名の検索絞り込みを追加する ([#22](https://github.com/kitta81/unit-converter/issues/22)) ([c2b9f6d](https://github.com/kitta81/unit-converter/commit/c2b9f6db5985788166f38122a8a3fc7a82b21fcc))
+
 ## [0.5.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.4.0...unit-converter-v0.5.0) (2026-12-21)
 
 
