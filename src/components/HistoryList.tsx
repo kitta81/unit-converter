@@ -6,12 +6,14 @@ interface HistoryListProps {
   /** 変換履歴（新しい順、最大5件） */
   history: ConversionHistoryEntry[];
   onClear: () => void;
+  /** 直近1件（先頭）を入力へ戻す */
+  onRestoreLatest: () => void;
   /** 結果表示の小数点桁数（入力値は従来表示） */
   decimalPlaces: DecimalPlaces;
 }
 
-/** 変換結果の履歴（直近5件）の表示とクリア。履歴は保存されず画面内のみで保持する。 */
-export function HistoryList({ history, onClear, decimalPlaces }: HistoryListProps) {
+/** 変換結果の履歴（直近5件）の表示・クリア・直近1件の入力への復元。履歴は保存されず画面内のみで保持する。 */
+export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }: HistoryListProps) {
   return (
     <Paper withBorder p="md" radius="md">
       <Stack gap="xs">
@@ -19,9 +21,19 @@ export function HistoryList({ history, onClear, decimalPlaces }: HistoryListProp
           <Title order={2} size="h4">
             変換履歴（直近5件）
           </Title>
-          <Button variant="subtle" size="xs" onClick={onClear} disabled={history.length === 0}>
-            履歴をクリア
-          </Button>
+          <Group gap="xs">
+            <Button
+              variant="subtle"
+              size="xs"
+              onClick={onRestoreLatest}
+              disabled={history.length === 0}
+            >
+              直近1件を入力へ戻す
+            </Button>
+            <Button variant="subtle" size="xs" onClick={onClear} disabled={history.length === 0}>
+              履歴をクリア
+            </Button>
+          </Group>
         </Group>
         {history.length === 0 ? (
           <Text c="dimmed" size="sm">

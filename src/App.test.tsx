@@ -203,6 +203,36 @@ describe('App（変換履歴）', () => {
     fireEvent.click(screen.getByRole('button', { name: '履歴をクリア' }));
     expect(screen.getByText('まだ履歴はありません')).toBeInTheDocument();
   });
+
+  it('直近1件を入力へ戻すボタンで最新の履歴を復元し、重複記録しない', () => {
+    render(<App />);
+    const restoreButton = screen.getByRole('button', { name: '直近1件を入力へ戻す' });
+    // 履歴が空のときは無効
+    expect(restoreButton).toBeDisabled();
+
+    const input = screen.getByLabelText('変換する値');
+    fireEvent.change(input, { target: { value: '2.54' } });
+    settle();
+    fireEvent.change(input, { target: { value: '100' } });
+    settle();
+    expect(restoreButton).toBeEnabled();
+
+    // 別の値を入力した状態から直近1件（100cm→in）へ戻す
+    fireEvent.change(input, { target: { value: '5' } });
+    fireEvent.click(restoreButton);
+    expect(input).toHaveValue('100');
+    expect(resultText()).toBe('39.37007874 in');
+
+    // 安定しても復元した変換が履歴へ重複追加されない
+    settle();
+    const items = within(screen.getByRole('list', { name: '変換履歴一覧' })).getAllByRole(
+      'listitem',
+    );
+    expect(items.map((item) => item.textContent)).toEqual([
+      '100 cm → 39.37007874 in',
+      '2.54 cm → 1 in',
+    ]);
+  });
 });
 
 describe('App（お気に入り変換）', () => {
