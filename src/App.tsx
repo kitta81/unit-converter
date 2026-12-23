@@ -139,6 +139,20 @@ export default function App() {
     });
   };
 
+  const handleRestoreLatestHistory = () => {
+    const latest = history[0];
+    if (!latest) return;
+    // 復元した変換を履歴へ重複追加しないよう、記録済みとして扱う
+    recordedKeyRef.current =
+      `${latest.category}|${latest.fromUnit}|${latest.toUnit}|${latest.inputValue}`;
+    setSettings({
+      category: latest.category,
+      fromUnit: latest.fromUnit,
+      toUnit: latest.toUnit,
+    });
+    setInput(String(latest.inputValue));
+  };
+
   const handleSwap = () => {
     // 入れ替え後は、直前の結果を新しい入力にして往復できるようにする
     // 表示用の丸めより少し高精度に渡し、往復で値がずれないようにする
@@ -235,6 +249,7 @@ export default function App() {
           <HistoryList
             history={history}
             onClear={() => setHistory([])}
+            onRestoreLatest={handleRestoreLatestHistory}
             decimalPlaces={decimalPlaces}
           />
 
