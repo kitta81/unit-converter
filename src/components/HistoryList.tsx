@@ -1,4 +1,5 @@
 import { Button, Group, List, Paper, Stack, Text, Title } from '@mantine/core';
+import { useState } from 'react';
 import { formatResult, getUnit } from '../domain/logic';
 import type { ConversionHistoryEntry, DecimalPlaces } from '../domain/types';
 
@@ -12,8 +13,26 @@ interface HistoryListProps {
   decimalPlaces: DecimalPlaces;
 }
 
-/** 変換結果の履歴（直近5件）の表示・クリア・直近1件の入力への復元。履歴は保存されず画面内のみで保持する。 */
+/** 変換結果の履歴（直近5件）の表示・コピー・クリア・直近1件の入力への復元。履歴は保存されず画面内のみで保持する。 */
 export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }: HistoryListProps) {
+  const entryText = (entry: ConversionHistoryEntry) =>
+    `${formatResult(entry.inputValue)} ${getUnit(entry.category, entry.fromUnit).symbol} → ${formatResult(entry.resultValue, decimalPlaces)} ${getUnit(entry.category, entry.toUnit).symbol}`;
+  const historyText = history.map(entryText).join('\n');
+  // コピー済み表示は「その履歴（配列そのもの）をコピーしたとき」だけ出す。
+  // 履歴が変わると新しい配列になるため表示は戻り、同じ内容に戻っても復活しない
+  const [copiedFor, setCopiedFor] = useState<ConversionHistoryEntry[] | null>(null);
+  const copied = history.length > 0 && copiedFor === history;
+
+  const handleCopy = async () => {
+    if (historyText === '') return;
+    try {
+      await navigator.clipboard.writeText(historyText);
+      setCopiedFor(history);
+    } catch {
+      setCopiedFor(null);
+    }
+  };
+
   return (
     <Paper withBorder p="md" radius="md">
       <Stack gap="xs">
@@ -30,6 +49,14 @@ export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }
             >
               直近1件を入力へ戻す
             </Button>
+            <Button
+              variant="subtle"
+              size="xs"
+              onClick={handleCopy}
+              disabled={history.length === 0}
+            >
+              {copied ? '履歴をコピーしました' : '履歴をコピー'}
+            </Button>
             <Button variant="subtle" size="xs" onClick={onClear} disabled={history.length === 0}>
               履歴をクリア
             </Button>
@@ -44,7 +71,7 @@ export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }
             {history.map((entry) => (
               <List.Item key={entry.id}>
                 <Text ff="monospace" size="sm" style={{ wordBreak: 'break-all' }}>
-                  {`${formatResult(entry.inputValue)} ${getUnit(entry.category, entry.fromUnit).symbol} → ${formatResult(entry.resultValue, decimalPlaces)} ${getUnit(entry.category, entry.toUnit).symbol}`}
+                  {entryText(entry)}
                 </Text>
               </List.Item>
             ))}
