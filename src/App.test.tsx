@@ -233,6 +233,28 @@ describe('App（変換履歴）', () => {
       '2.54 cm → 1 in',
     ]);
   });
+
+  it('履歴をコピーボタンで履歴全件を表示形式のままコピーする', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(<App />);
+    const copyButton = screen.getByRole('button', { name: '履歴をコピー' });
+    // 履歴が空のときは無効
+    expect(copyButton).toBeDisabled();
+
+    const input = screen.getByLabelText('変換する値');
+    fireEvent.change(input, { target: { value: '2.54' } });
+    settle();
+    fireEvent.change(input, { target: { value: '100' } });
+    settle();
+    expect(copyButton).toBeEnabled();
+
+    await act(async () => {
+      fireEvent.click(copyButton);
+    });
+    expect(writeText).toHaveBeenCalledWith('100 cm → 39.37007874 in\n2.54 cm → 1 in');
+    expect(screen.getByRole('button', { name: '履歴をコピーしました' })).toBeInTheDocument();
+  });
 });
 
 describe('App（お気に入り変換）', () => {
