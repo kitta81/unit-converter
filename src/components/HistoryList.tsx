@@ -1,5 +1,5 @@
 import { Button, Group, List, Paper, Stack, Text, Title } from '@mantine/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatResult, getUnit } from '../domain/logic';
 import type { ConversionHistoryEntry, DecimalPlaces } from '../domain/types';
 
@@ -21,6 +21,10 @@ export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }
   // コピー済み表示は「その履歴をコピーしたとき」だけ出す（履歴が変わると自動的に戻る）
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const copied = historyText !== '' && copiedText === historyText;
+  // 履歴が変わったらコピー済み表示を消す（同じ履歴に戻ったときに復活しないように）
+  useEffect(() => {
+    setCopiedText(null);
+  }, [historyText]);
 
   const handleCopy = async () => {
     if (historyText === '') return;
