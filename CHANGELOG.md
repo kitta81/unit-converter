@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.6.0...unit-converter-v0.7.0) (2026-12-23)
+
+
+### 新機能
+
+* 変換履歴のコピーボタンを追加する ([#28](https://github.com/kitta81/unit-converter/issues/28)) ([8b1db46](https://github.com/kitta81/unit-converter/commit/8b1db46b76018a3f8107789c2f639270d9c50e99))
+* 変換履歴の直近1件を入力へ戻すボタンを追加する ([#26](https://github.com/kitta81/unit-converter/issues/26)) ([93a5573](https://github.com/kitta81/unit-converter/commit/93a55735a8d92e32a63ff1f9e3e18ae7802a6645))
+
 ## [0.6.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.5.0...unit-converter-v0.6.0) (2026-12-22)
 
 
