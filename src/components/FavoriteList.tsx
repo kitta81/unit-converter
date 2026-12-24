@@ -21,7 +21,7 @@ export function FavoriteList({ favorites, onApply, onRemove }: FavoriteListProps
     <Paper withBorder p="md" radius="md">
       <Stack gap="xs">
         <Title order={2} size="h4">
-          {`お気に入り変換（${favorites.length}件）`}
+          お気に入り変換（{favorites.length}件）
         </Title>
         {favorites.length === 0 ? (
           <Text c="dimmed" size="sm">
