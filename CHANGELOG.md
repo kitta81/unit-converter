@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.7.0...unit-converter-v0.8.0) (2026-12-24)
+
+
+### 新機能
+
+* お気に入り変換の件数表示を追加する ([#30](https://github.com/kitta81/unit-converter/issues/30)) ([e7d9fc2](https://github.com/kitta81/unit-converter/commit/e7d9fc27f2e2f3b4c1110783e710ca01fc3ea5ed))
+
 ## [0.7.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.6.0...unit-converter-v0.7.0) (2026-12-23)
 
 
