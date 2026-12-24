@@ -262,6 +262,18 @@ describe('App（お気に入り変換）', () => {
     localStorage.clear();
   });
 
+  it('お気に入り変換の見出しに件数が表示され、追加・削除で増減する', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'お気に入り変換（0件）' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'お気に入りに追加' }));
+    expect(screen.getByRole('heading', { name: 'お気に入り変換（1件）' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'お気に入りから削除' }));
+    expect(screen.getByRole('heading', { name: 'お気に入り変換（0件）' })).toBeInTheDocument();
+  });
+
   it('現在の組み合わせをお気に入りに追加でき、保存される', async () => {
     const user = userEvent.setup();
     render(<App />);
