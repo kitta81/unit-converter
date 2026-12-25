@@ -337,6 +337,36 @@ describe('App（お気に入り変換）', () => {
     expect(resultText()).toBe('303.15 K');
   });
 
+  it('お気に入りを全削除でき、0件のときはボタンが無効になる', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        version: 3,
+        settings: { category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+        favorites: [
+          { id: 'fav-1', category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+          { id: 'fav-2', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' },
+        ],
+        decimalPlaces: 'auto',
+      }),
+    );
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'お気に入り変換（2件）' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'お気に入りを全削除' }));
+
+    expect(screen.getByRole('heading', { name: 'お気に入り変換（0件）' })).toBeInTheDocument();
+    expect(screen.getByText('まだお気に入りはありません')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}').favorites).toEqual([]);
+    expect(screen.getByRole('button', { name: 'お気に入りを全削除' })).toBeDisabled();
+
+    // 全削除後も個別追加が通常どおりできる
+    await user.click(screen.getByRole('button', { name: 'お気に入りに追加' }));
+    expect(screen.getByRole('heading', { name: 'お気に入り変換（1件）' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'お気に入りを全削除' })).toBeEnabled();
+  });
+
   it('変換元の単位名・記号で検索して候補を絞り込める', async () => {
     const user = userEvent.setup();
     render(<App />);

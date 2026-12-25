@@ -244,6 +244,7 @@ export default function App() {
             favorites={favorites}
             onApply={handleApplyFavorite}
             onRemove={(id) => setFavorites((prev) => removeFavorite(prev, id))}
+            onClearAll={() => setFavorites([])}
           />
 
           <HistoryList
