@@ -30,6 +30,7 @@ export function FavoriteList({ favorites, onApply, onRemove, onClearAll }: Favor
             variant="subtle"
             size="xs"
             color="red"
+            aria-label="お気に入りを全削除"
             onClick={onClearAll}
             disabled={favorites.length === 0}
           >
