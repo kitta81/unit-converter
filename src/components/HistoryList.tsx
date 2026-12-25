@@ -1,6 +1,6 @@
-import { Button, Group, List, Paper, Stack, Text, Title } from '@mantine/core';
+import { Button, Group, List, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useState } from 'react';
-import { formatResult, getUnit } from '../domain/logic';
+import { filterHistory, formatResult, getUnit } from '../domain/logic';
 import type { ConversionHistoryEntry, DecimalPlaces } from '../domain/types';
 
 interface HistoryListProps {
@@ -13,7 +13,7 @@ interface HistoryListProps {
   decimalPlaces: DecimalPlaces;
 }
 
-/** 変換結果の履歴（直近5件）の表示・コピー・クリア・直近1件の入力への復元。履歴は保存されず画面内のみで保持する。 */
+/** 変換結果の履歴（直近5件）の表示・検索絞り込み・コピー・クリア・直近1件の入力への復元。履歴は保存されず画面内のみで保持する。絞り込みは表示だけに効き、コピー・クリア・復元は全件に対して働く。 */
 export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }: HistoryListProps) {
   const entryText = (entry: ConversionHistoryEntry) =>
     `${formatResult(entry.inputValue)} ${getUnit(entry.category, entry.fromUnit).symbol} → ${formatResult(entry.resultValue, decimalPlaces)} ${getUnit(entry.category, entry.toUnit).symbol}`;
@@ -21,6 +21,8 @@ export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }
   // コピー済み表示は「その履歴（配列そのもの）をコピーしたとき」だけ出す。
   // 履歴が変わると新しい配列になるため表示は戻り、同じ内容に戻っても復活しない
   const [copiedFor, setCopiedFor] = useState<ConversionHistoryEntry[] | null>(null);
+  const [query, setQuery] = useState('');
+  const visibleHistory = filterHistory(history, query, decimalPlaces);
   const copied = history.length > 0 && copiedFor === history;
 
   const handleCopy = async () => {
@@ -62,13 +64,24 @@ export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }
             </Button>
           </Group>
         </Group>
+        <TextInput
+          label="履歴を検索"
+          placeholder="単位・値で絞り込み"
+          value={query}
+          onChange={(event) => setQuery(event.currentTarget.value)}
+          disabled={history.length === 0}
+        />
         {history.length === 0 ? (
           <Text c="dimmed" size="sm">
             まだ履歴はありません
           </Text>
+        ) : visibleHistory.length === 0 ? (
+          <Text c="dimmed" size="sm">
+            検索に一致する履歴はありません
+          </Text>
         ) : (
           <List aria-label="変換履歴一覧" spacing="xs">
-            {history.map((entry) => (
+            {visibleHistory.map((entry) => (
               <List.Item key={entry.id}>
                 <Text ff="monospace" size="sm" style={{ wordBreak: 'break-all' }}>
                   {entryText(entry)}

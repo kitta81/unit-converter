@@ -344,6 +344,39 @@ export function addToHistory(
   return [entry, ...history].slice(0, HISTORY_LIMIT);
 }
 
+/**
+ * 変換履歴を検索文字列で絞り込む。カテゴリ名・単位名・記号・入力値・結果値への
+ * 部分一致で、大文字小文字は区別しない。値は画面表示形式（カンマ区切り・
+ * 小数点桁数・指数表記）と生の数値文字列の両方で一致させる。
+ * 空文字（空白のみ含む）では全件を返す。
+ */
+export function filterHistory(
+  history: ConversionHistoryEntry[],
+  query: string,
+  decimalPlaces: DecimalPlaces = DEFAULT_DECIMAL_PLACES,
+): ConversionHistoryEntry[] {
+  const normalized = query.trim().toLowerCase();
+  if (normalized === '') return [...history];
+  return history.filter((entry) => {
+    const from = getUnit(entry.category, entry.fromUnit);
+    const to = getUnit(entry.category, entry.toUnit);
+    const haystack = [
+      getCategory(entry.category).label,
+      from.label,
+      from.symbol,
+      to.label,
+      to.symbol,
+      formatResult(entry.inputValue),
+      String(entry.inputValue),
+      formatResult(entry.resultValue, decimalPlaces),
+      String(entry.resultValue),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalized);
+  });
+}
+
 /** お気に入りの組み合わせが設定と一致するか。 */
 function isSameConversion(favorite: FavoriteConversion, settings: ConverterSettings): boolean {
   return (
