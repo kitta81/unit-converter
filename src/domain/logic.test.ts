@@ -10,6 +10,7 @@ import {
   DEFAULT_SETTINGS,
   convert,
   convertToAll,
+  filterHistory,
   filterUnits,
   formatResult,
   getCategory,
@@ -384,5 +385,43 @@ describe('filterUnits（単位名の検索絞り込み）', () => {
   it('該当がなければ空配列を返し、元の配列を変更しない', () => {
     expect(filterUnits(lengthUnits, '存在しない単位')).toEqual([]);
     expect(lengthUnits).toHaveLength(10);
+  });
+});
+
+describe('filterHistory（変換履歴の検索絞り込み）', () => {
+  const history: ConversionHistoryEntry[] = [
+    {
+      id: 'a',
+      category: 'length',
+      fromUnit: 'cm',
+      toUnit: 'inch',
+      inputValue: 2.54,
+      resultValue: 1,
+    },
+    {
+      id: 'b',
+      category: 'temperature',
+      fromUnit: 'celsius',
+      toUnit: 'kelvin',
+      inputValue: 30,
+      resultValue: 303.15,
+    },
+  ];
+
+  it('空文字・空白だけでは全件を返す', () => {
+    expect(filterHistory(history, '')).toEqual(history);
+    expect(filterHistory(history, '  ')).toEqual(history);
+  });
+
+  it('単位記号・単位名・カテゴリ名・値で部分一致し、大文字小文字を区別しない', () => {
+    expect(filterHistory(history, 'CM').map((h) => h.id)).toEqual(['a']);
+    expect(filterHistory(history, 'インチ').map((h) => h.id)).toEqual(['a']);
+    expect(filterHistory(history, '温度').map((h) => h.id)).toEqual(['b']);
+    expect(filterHistory(history, '2.54').map((h) => h.id)).toEqual(['a']);
+    expect(filterHistory(history, '303').map((h) => h.id)).toEqual(['b']);
+  });
+
+  it('一致しなければ空配列を返す', () => {
+    expect(filterHistory(history, 'キログラム')).toEqual([]);
   });
 });

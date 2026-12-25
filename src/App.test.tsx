@@ -234,6 +234,31 @@ describe('App（変換履歴）', () => {
     ]);
   });
 
+  it('履歴を検索文字列で絞り込める', () => {
+    render(<App />);
+    const search = screen.getByLabelText('履歴を検索');
+    // 履歴が空のときは無効
+    expect(search).toBeDisabled();
+
+    const input = screen.getByLabelText('変換する値');
+    fireEvent.change(input, { target: { value: '2.54' } });
+    settle();
+    fireEvent.change(input, { target: { value: '100' } });
+    settle();
+    expect(search).toBeEnabled();
+
+    fireEvent.change(search, { target: { value: '2.54' } });
+    let items = within(screen.getByRole('list', { name: '変換履歴一覧' })).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual(['2.54 cm → 1 in']);
+
+    fireEvent.change(search, { target: { value: 'キログラム' } });
+    expect(screen.getByText('検索に一致する履歴はありません')).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: '' } });
+    items = within(screen.getByRole('list', { name: '変換履歴一覧' })).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+  });
+
   it('履歴をコピーボタンで履歴全件を表示形式のままコピーする', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
