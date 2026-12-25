@@ -425,3 +425,33 @@ describe('filterHistory（変換履歴の検索絞り込み）', () => {
     expect(filterHistory(history, 'キログラム')).toEqual([]);
   });
 });
+
+describe('filterHistory 表示形式での検索', () => {
+  it('カンマ区切りや指定桁数の表示形式でも絞り込める', () => {
+    const large: ConversionHistoryEntry[] = [
+      {
+        id: 'c',
+        category: 'length',
+        fromUnit: 'm',
+        toUnit: 'cm',
+        inputValue: 1000,
+        resultValue: 100000,
+      },
+    ];
+    expect(filterHistory(large, '1,000').map((h) => h.id)).toEqual(['c']);
+    expect(filterHistory(large, '100,000').map((h) => h.id)).toEqual(['c']);
+    // 生の数値文字列でも一致する
+    expect(filterHistory(large, '1000').map((h) => h.id)).toEqual(['c']);
+    const temp: ConversionHistoryEntry[] = [
+      {
+        id: 'b',
+        category: 'temperature',
+        fromUnit: 'celsius',
+        toUnit: 'kelvin',
+        inputValue: 30,
+        resultValue: 303.15,
+      },
+    ];
+    expect(filterHistory(temp, '303.15', 2).map((h) => h.id)).toEqual(['b']);
+  });
+});

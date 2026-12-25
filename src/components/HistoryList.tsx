@@ -22,7 +22,7 @@ export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }
   // 履歴が変わると新しい配列になるため表示は戻り、同じ内容に戻っても復活しない
   const [copiedFor, setCopiedFor] = useState<ConversionHistoryEntry[] | null>(null);
   const [query, setQuery] = useState('');
-  const visibleHistory = filterHistory(history, query);
+  const visibleHistory = filterHistory(history, query, decimalPlaces);
   const copied = history.length > 0 && copiedFor === history;
 
   const handleCopy = async () => {
