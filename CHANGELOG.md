@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.8.0...unit-converter-v0.9.0) (2026-12-25)
+
+
+### 新機能
+
+* お気に入り変換の全削除ボタンを追加する ([#33](https://github.com/kitta81/unit-converter/issues/33)) ([14c9315](https://github.com/kitta81/unit-converter/commit/14c931562d6277414750ee8fbd54cfca4a10733b))
+* 変換履歴の検索絞り込みを追加する ([#36](https://github.com/kitta81/unit-converter/issues/36)) ([a4c3e7a](https://github.com/kitta81/unit-converter/commit/a4c3e7af632b419232c944f67424c077883a1b91))
+
 ## [0.8.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.7.0...unit-converter-v0.8.0) (2026-12-24)
 
 
