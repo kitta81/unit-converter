@@ -425,6 +425,48 @@ describe('App（お気に入り変換）', () => {
     expect(screen.getByRole('button', { name: 'お気に入りを全削除' })).toBeEnabled();
   });
 
+  it('お気に入りを上へ移動でき、先頭の上へボタンは無効で、並び順が保存される', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        version: 3,
+        settings: { category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+        favorites: [
+          { id: 'fav-1', category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+          { id: 'fav-2', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' },
+        ],
+        decimalPlaces: 'auto',
+      }),
+    );
+    render(<App />);
+    const firstUp = screen.getByRole('button', {
+      name: 'お気に入りを上へ移動: 長さ センチメートル (cm) → インチ (in)',
+    });
+    expect(firstUp).toBeDisabled();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'お気に入りを上へ移動: 温度 摂氏 (℃) → ケルビン (K)',
+      }),
+    );
+    const applyButtons = screen.getAllByRole('button', { name: /^お気に入りを適用:/ });
+    expect(applyButtons[0]).toHaveAccessibleName(
+      'お気に入りを適用: 温度 摂氏 (℃) → ケルビン (K)',
+    );
+    expect(
+      JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}').favorites.map(
+        (f: { id: string }) => f.id,
+      ),
+    ).toEqual(['fav-2', 'fav-1']);
+    // 移動後は温度が先頭になり、その上へボタンが無効になる
+    expect(
+      screen.getByRole('button', {
+        name: 'お気に入りを上へ移動: 温度 摂氏 (℃) → ケルビン (K)',
+      }),
+    ).toBeDisabled();
+  });
+
   it('変換元の単位名・記号で検索して候補を絞り込める', async () => {
     const user = userEvent.setup();
     render(<App />);

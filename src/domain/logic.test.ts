@@ -5,6 +5,7 @@ import {
   addFavorite,
   addToHistory,
   isFavorite,
+  moveFavoriteUp,
   normalizeFavorites,
   removeFavorite,
   DEFAULT_SETTINGS,
@@ -345,6 +346,19 @@ describe('お気に入り変換', () => {
     ];
     expect(removeFavorite(favorites, 'fav-1')).toEqual([favorites[1]]);
     expect(removeFavorite(favorites, 'unknown')).toEqual(favorites);
+  });
+
+  it('上へ移動すると1つ上の項目と入れ替わり、元の配列は変わらない', () => {
+    const favorites = [fav('fav-1'), fav('fav-2'), fav('fav-3')];
+    const moved = moveFavoriteUp(favorites, 'fav-3');
+    expect(moved.map((f) => f.id)).toEqual(['fav-1', 'fav-3', 'fav-2']);
+    expect(favorites.map((f) => f.id)).toEqual(['fav-1', 'fav-2', 'fav-3']);
+  });
+
+  it('先頭・未知IDの上へ移動は元の配列をそのまま返す', () => {
+    const favorites = [fav('fav-1'), fav('fav-2')];
+    expect(moveFavoriteUp(favorites, 'fav-1')).toBe(favorites);
+    expect(moveFavoriteUp(favorites, 'unknown')).toBe(favorites);
   });
 
   it('normalizeFavoritesは不正・重複な項目を除外する', () => {
