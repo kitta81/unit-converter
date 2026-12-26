@@ -43,10 +43,20 @@ describe('App', () => {
 
   it('全単位の一覧を表示する', () => {
     render(<App />);
-    expect(screen.getByText('長さの全単位')).toBeInTheDocument();
+    expect(screen.getByText('長さの全単位（10単位）')).toBeInTheDocument();
     const table = within(screen.getByRole('table'));
     expect(table.getByText('メートル (m)')).toBeInTheDocument();
     expect(table.getByText('0.3')).toBeInTheDocument();
+  });
+
+  it('カテゴリ別の単位数を選択肢と全単位一覧の見出しに表示する', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getByText('長さの全単位（10単位）')).toBeInTheDocument();
+    await selectOption(user, 'カテゴリ', '温度（3単位）');
+    expect(screen.getByText('温度の全単位（3単位）')).toBeInTheDocument();
+    await selectOption(user, 'カテゴリ', 'データ量（9単位）');
+    expect(screen.getByText('データ量の全単位（9単位）')).toBeInTheDocument();
   });
 
   it('空入力・非数値ではエラーを表示しコピーを無効化する', () => {
@@ -67,7 +77,7 @@ describe('App', () => {
   it('カテゴリを温度に変えると摂氏→華氏になり、負の値も変換できる', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await selectOption(user, 'カテゴリ', '温度');
+    await selectOption(user, 'カテゴリ', '温度（3単位）');
     fireEvent.change(screen.getByLabelText('変換する値'), { target: { value: '-40' } });
     expect(resultText()).toBe('-40 ℉');
   });
@@ -75,7 +85,7 @@ describe('App', () => {
   it('絶対零度未満はエラーになる', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await selectOption(user, 'カテゴリ', '温度');
+    await selectOption(user, 'カテゴリ', '温度（3単位）');
     fireEvent.change(screen.getByLabelText('変換する値'), { target: { value: '-300' } });
     expect(resultText()).toContain('絶対零度');
   });
@@ -108,7 +118,7 @@ describe('App', () => {
   it('設定は保存され、入力値は保存されない', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await selectOption(user, 'カテゴリ', '重さ');
+    await selectOption(user, 'カテゴリ', '重さ（8単位）');
     const raw = localStorage.getItem(SETTINGS_KEY) ?? '';
     expect(JSON.parse(raw).settings).toEqual({
       category: 'weight',
