@@ -173,7 +173,10 @@ export default function App() {
 
           <Select
             label="カテゴリ"
-            data={CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
+            data={CATEGORIES.map((c) => ({
+              value: c.id,
+              label: `${c.label}（${c.units.length}単位）`,
+            }))}
             value={settings.category}
             onChange={handleCategoryChange}
             allowDeselect={false}
@@ -257,7 +260,9 @@ export default function App() {
           {allResults.length > 0 && (
             <Paper withBorder p="md" radius="md">
               <Stack gap="xs">
-                <Text fw={500}>{category.label}の全単位</Text>
+                <Text fw={500}>
+                  {category.label}の全単位（{category.units.length}単位）
+                </Text>
                 <Table>
                   <Table.Tbody>
                     {allResults.map(({ unit, value }) => (
