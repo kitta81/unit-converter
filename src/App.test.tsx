@@ -451,9 +451,7 @@ describe('App（お気に入り変換）', () => {
       }),
     );
     const applyButtons = screen.getAllByRole('button', { name: /^お気に入りを適用:/ });
-    expect(applyButtons[0]).toHaveAccessibleName(
-      'お気に入りを適用: 温度 摂氏 (℃) → ケルビン (K)',
-    );
+    expect(applyButtons[0]).toHaveAccessibleName('お気に入りを適用: 温度 摂氏 (℃) → ケルビン (K)');
     expect(
       JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}').favorites.map(
         (f: { id: string }) => f.id,
