@@ -40,7 +40,7 @@ export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }
       <Stack gap="xs">
         <Group justify="space-between" align="center">
           <Title order={2} size="h4">
-            変換履歴（直近5件）
+            変換履歴（直近5件・現在{history.length}件）
           </Title>
           <Group gap="xs">
             <Button
