@@ -175,11 +175,34 @@ describe('App（変換履歴）', () => {
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(screen.getByRole('heading', { name: '変換履歴（直近5件）' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: '変換履歴（直近5件・現在1件）' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('2.54 cm → 1 in')).toBeInTheDocument();
     // 履歴はlocalStorageに保存しない（設定キーだけが残る）
     expect(Object.keys(localStorage)).toEqual([SETTINGS_KEY]);
     expect(localStorage.getItem(SETTINGS_KEY)).not.toContain('2.54');
+  });
+
+  it('見出しに履歴の実件数が表示され、記録とクリアで増減する', () => {
+    render(<App />);
+    expect(
+      screen.getByRole('heading', { name: '変換履歴（直近5件・現在0件）' }),
+    ).toBeInTheDocument();
+
+    const input = screen.getByLabelText('変換する値');
+    fireEvent.change(input, { target: { value: '2.54' } });
+    settle();
+    fireEvent.change(input, { target: { value: '100' } });
+    settle();
+    expect(
+      screen.getByRole('heading', { name: '変換履歴（直近5件・現在2件）' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '履歴をクリア' }));
+    expect(
+      screen.getByRole('heading', { name: '変換履歴（直近5件・現在0件）' }),
+    ).toBeInTheDocument();
   });
 
   it('新しい順に表示し、エラー時は記録せず、クリアできる', () => {
