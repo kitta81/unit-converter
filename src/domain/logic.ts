@@ -404,6 +404,18 @@ export function addFavorite(
   return [...favorites, { id, ...settings }];
 }
 
+/**
+ * IDを指定してお気に入りを1つ上へ移動する（直前の項目と入れ替える）。
+ * 先頭の項目・該当なしの場合は元の配列をそのまま返す。
+ */
+export function moveFavoriteUp(favorites: FavoriteConversion[], id: string): FavoriteConversion[] {
+  const index = favorites.findIndex((favorite) => favorite.id === id);
+  if (index <= 0) return favorites;
+  const next = [...favorites];
+  [next[index - 1], next[index]] = [next[index], next[index - 1]];
+  return next;
+}
+
 /** IDを指定してお気に入りを1件削除する。該当がなければそのまま返す。 */
 export function removeFavorite(favorites: FavoriteConversion[], id: string): FavoriteConversion[] {
   return favorites.filter((favorite) => favorite.id !== id);

@@ -9,6 +9,8 @@ interface FavoriteListProps {
   onRemove: (id: string) => void;
   /** お気に入りを全件削除する */
   onClearAll: () => void;
+  /** IDを指定してお気に入りを1つ上へ移動する */
+  onMoveUp: (id: string) => void;
 }
 
 function favoriteLabel(favorite: FavoriteConversion): string {
@@ -17,8 +19,14 @@ function favoriteLabel(favorite: FavoriteConversion): string {
   return `${getCategory(favorite.category).label} ${from.label} (${from.symbol}) → ${to.label} (${to.symbol})`;
 }
 
-/** お気に入り変換の一覧。タップで組み合わせを適用し、個別削除・全削除もできる。 */
-export function FavoriteList({ favorites, onApply, onRemove, onClearAll }: FavoriteListProps) {
+/** お気に入り変換の一覧。タップで組み合わせを適用し、上へ移動・個別削除・全削除もできる。 */
+export function FavoriteList({
+  favorites,
+  onApply,
+  onRemove,
+  onClearAll,
+  onMoveUp,
+}: FavoriteListProps) {
   return (
     <Paper withBorder p="md" radius="md">
       <Stack gap="xs">
@@ -42,7 +50,7 @@ export function FavoriteList({ favorites, onApply, onRemove, onClearAll }: Favor
             まだお気に入りはありません
           </Text>
         ) : (
-          favorites.map((favorite) => {
+          favorites.map((favorite, index) => {
             const label = favoriteLabel(favorite);
             return (
               <Group key={favorite.id} gap="xs" wrap="nowrap">
@@ -53,6 +61,14 @@ export function FavoriteList({ favorites, onApply, onRemove, onClearAll }: Favor
                   onClick={() => onApply(favorite)}
                 >
                   {label}
+                </Button>
+                <Button
+                  variant="subtle"
+                  aria-label={`お気に入りを上へ移動: ${label}`}
+                  onClick={() => onMoveUp(favorite.id)}
+                  disabled={index === 0}
+                >
+                  上へ
                 </Button>
                 <Button
                   variant="subtle"

@@ -27,6 +27,7 @@ import {
   getCategory,
   getUnit,
   isFavorite,
+  moveFavoriteUp,
   parseInput,
   removeFavorite,
   settingsForCategory,
@@ -251,6 +252,7 @@ export default function App() {
             onApply={handleApplyFavorite}
             onRemove={(id) => setFavorites((prev) => removeFavorite(prev, id))}
             onClearAll={() => setFavorites([])}
+            onMoveUp={(id) => setFavorites((prev) => moveFavoriteUp(prev, id))}
           />
 
           <HistoryList
