@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.9.0...unit-converter-v0.10.0) (2026-12-26)
+
+
+### 新機能
+
+* お気に入り変換を上へ移動するボタンを追加する ([#43](https://github.com/kitta81/unit-converter/issues/43)) ([3f050e5](https://github.com/kitta81/unit-converter/commit/3f050e501265b1aebe22b161c491b43a0ef91b4c))
+* カテゴリ選択肢と全単位一覧に単位数表示を追加する ([#41](https://github.com/kitta81/unit-converter/issues/41)) ([0da8ef8](https://github.com/kitta81/unit-converter/commit/0da8ef8f2e8a128e571eb3b2277d9fabf59d9d88))
+* 変換履歴の見出しに現在の実件数を表示する ([#38](https://github.com/kitta81/unit-converter/issues/38)) ([f12836c](https://github.com/kitta81/unit-converter/commit/f12836c046a9487c3d2ff01f62feffc4261f5cdc))
+
 ## [0.9.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.8.0...unit-converter-v0.9.0) (2026-12-25)
 
 
