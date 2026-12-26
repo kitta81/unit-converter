@@ -41,6 +41,12 @@ import type {
   FavoriteConversion,
 } from './domain/types';
 
+// カテゴリは静的定数のため、選択肢（単位数付きラベル）は一度だけ生成する
+const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({
+  value: c.id,
+  label: `${c.label}（${c.units.length}単位）`,
+}));
+
 export default function App() {
   const [initialState] = useState(loadPersistedState);
   const [settings, setSettings] = useState<ConverterSettings>(initialState.settings);
@@ -173,10 +179,7 @@ export default function App() {
 
           <Select
             label="カテゴリ"
-            data={CATEGORIES.map((c) => ({
-              value: c.id,
-              label: `${c.label}（${c.units.length}単位）`,
-            }))}
+            data={CATEGORY_OPTIONS}
             value={settings.category}
             onChange={handleCategoryChange}
             allowDeselect={false}
