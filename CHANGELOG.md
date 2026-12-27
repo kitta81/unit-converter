@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.10.0...unit-converter-v0.11.0) (2026-12-27)
+
+
+### 新機能
+
+* 変換履歴CSVコピーボタンを追加する ([#45](https://github.com/kitta81/unit-converter/issues/45)) ([d14cb9d](https://github.com/kitta81/unit-converter/commit/d14cb9dd81cf09baa2368ae9bd90908f70497b31))
+
 ## [0.10.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.9.0...unit-converter-v0.10.0) (2026-12-26)
 
 
