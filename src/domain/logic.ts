@@ -377,6 +377,33 @@ export function filterHistory(
   });
 }
 
+// CSVの1セル分に整形する。カンマ・ダブルクォート・改行を含む値は
+// ダブルクォートで囲み、値中のダブルクォートは二重化する（RFC 4180）。
+function escapeCsvCell(value: string): string {
+  if (!/[",\r\n]/.test(value)) return value;
+  return `"${value.replace(/"/g, '""')}"`;
+}
+
+/**
+ * 変換履歴全体（新しい順のまま）をCSV形式のテキストにする。
+ * ヘッダーは カテゴリ,入力値,変換元単位,結果,変換先単位 で、
+ * 入力値は従来表示、結果は小数点桁数設定を反映する。履歴が空ならヘッダーのみ。
+ */
+export function formatHistoryAsCsv(
+  history: ConversionHistoryEntry[],
+  decimalPlaces: DecimalPlaces = DEFAULT_DECIMAL_PLACES,
+): string {
+  const header = ['カテゴリ', '入力値', '変換元単位', '結果', '変換先単位'];
+  const rows = history.map((entry) => [
+    getCategory(entry.category).label,
+    formatResult(entry.inputValue),
+    getUnit(entry.category, entry.fromUnit).symbol,
+    formatResult(entry.resultValue, decimalPlaces),
+    getUnit(entry.category, entry.toUnit).symbol,
+  ]);
+  return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
+}
+
 /** お気に入りの組み合わせが設定と一致するか。 */
 function isSameConversion(favorite: FavoriteConversion, settings: ConverterSettings): boolean {
   return (
