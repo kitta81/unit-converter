@@ -12,6 +12,7 @@ import {
   convert,
   convertToAll,
   filterHistory,
+  formatHistoryAsCsv,
   filterUnits,
   formatResult,
   getCategory,
@@ -467,5 +468,35 @@ describe('filterHistory 表示形式での検索', () => {
       },
     ];
     expect(filterHistory(temp, '303.15', 2).map((h) => h.id)).toEqual(['b']);
+  });
+});
+
+describe('formatHistoryAsCsv（変換履歴のCSVコピー）', () => {
+  const history: ConversionHistoryEntry[] = [
+    {
+      id: 'a',
+      category: 'length',
+      fromUnit: 'cm',
+      toUnit: 'inch',
+      inputValue: 100,
+      resultValue: 39.37007874,
+    },
+    {
+      id: 'b',
+      category: 'length',
+      fromUnit: 'm',
+      toUnit: 'cm',
+      inputValue: 1000,
+      resultValue: 100000,
+    },
+  ];
+  it('ヘッダーと履歴全件を新しい順にCSVにする', () => {
+    expect(formatHistoryAsCsv(history)).toBe(
+      'カテゴリ,入力値,変換元単位,結果,変換先単位\n長さ,100,cm,39.37007874,in\n長さ,"1,000",m,"100,000",cm',
+    );
+  });
+  it('結果は小数点桁数を反映し、空履歴はヘッダーのみ', () => {
+    expect(formatHistoryAsCsv([history[0]], 2)).toContain('長さ,100,cm,39.37,in');
+    expect(formatHistoryAsCsv([])).toBe('カテゴリ,入力値,変換元単位,結果,変換先単位');
   });
 });

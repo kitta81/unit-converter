@@ -313,6 +313,25 @@ describe('App（変換履歴）', () => {
     expect(writeText).toHaveBeenCalledWith('100 cm → 39.37007874 in\n2.54 cm → 1 in');
     expect(screen.getByRole('button', { name: '履歴をコピーしました' })).toBeInTheDocument();
   });
+
+  it('履歴をCSVコピーボタンで履歴全件をCSV形式でコピーする', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(<App />);
+    const copyButton = screen.getByRole('button', { name: '履歴をCSVコピー' });
+    expect(copyButton).toBeDisabled();
+    const input = screen.getByLabelText('変換する値');
+    fireEvent.change(input, { target: { value: '100' } });
+    settle();
+    expect(copyButton).toBeEnabled();
+    await act(async () => {
+      fireEvent.click(copyButton);
+    });
+    expect(writeText).toHaveBeenCalledWith(
+      'カテゴリ,入力値,変換元単位,結果,変換先単位\n長さ,100,cm,39.37007874,in',
+    );
+    expect(screen.getByRole('button', { name: '履歴をCSVコピーしました' })).toBeInTheDocument();
+  });
 });
 
 describe('App（お気に入り変換）', () => {
