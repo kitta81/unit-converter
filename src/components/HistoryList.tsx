@@ -1,6 +1,6 @@
 import { Button, Group, List, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useState } from 'react';
-import { filterHistory, formatResult, getUnit } from '../domain/logic';
+import { filterHistory, formatHistoryAsCsv, formatResult, getUnit } from '../domain/logic';
 import type { ConversionHistoryEntry, DecimalPlaces } from '../domain/types';
 
 interface HistoryListProps {
@@ -13,17 +13,25 @@ interface HistoryListProps {
   decimalPlaces: DecimalPlaces;
 }
 
-/** 変換結果の履歴（直近5件）の表示・検索絞り込み・コピー・クリア・直近1件の入力への復元。履歴は保存されず画面内のみで保持する。絞り込みは表示だけに効き、コピー・クリア・復元は全件に対して働く。 */
-export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }: HistoryListProps) {
+/** 変換結果の履歴（直近5件）の表示・検索絞り込み・コピー・CSVコピー・クリア・直近1件の入力への復元。履歴は保存されず画面内のみで保持する。絞り込みは表示だけに効き、コピー・クリア・復元は全件に対して働く。 */
+export function HistoryList({
+  history,
+  onClear,
+  onRestoreLatest,
+  decimalPlaces,
+}: HistoryListProps) {
   const entryText = (entry: ConversionHistoryEntry) =>
     `${formatResult(entry.inputValue)} ${getUnit(entry.category, entry.fromUnit).symbol} → ${formatResult(entry.resultValue, decimalPlaces)} ${getUnit(entry.category, entry.toUnit).symbol}`;
   const historyText = history.map(entryText).join('\n');
   // コピー済み表示は「その履歴（配列そのもの）をコピーしたとき」だけ出す。
   // 履歴が変わると新しい配列になるため表示は戻り、同じ内容に戻っても復活しない
   const [copiedFor, setCopiedFor] = useState<ConversionHistoryEntry[] | null>(null);
+  const [copiedCsvText, setCopiedCsvText] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const visibleHistory = filterHistory(history, query, decimalPlaces);
   const copied = history.length > 0 && copiedFor === history;
+  const historyCsv = formatHistoryAsCsv(history, decimalPlaces);
+  const csvCopied = history.length > 0 && copiedCsvText === historyCsv;
 
   const handleCopy = async () => {
     if (historyText === '') return;
@@ -32,6 +40,16 @@ export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }
       setCopiedFor(history);
     } catch {
       setCopiedFor(null);
+    }
+  };
+
+  const handleCopyCsv = async () => {
+    if (history.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(historyCsv);
+      setCopiedCsvText(historyCsv);
+    } catch {
+      setCopiedCsvText(null);
     }
   };
 
@@ -51,13 +69,16 @@ export function HistoryList({ history, onClear, onRestoreLatest, decimalPlaces }
             >
               直近1件を入力へ戻す
             </Button>
+            <Button variant="subtle" size="xs" onClick={handleCopy} disabled={history.length === 0}>
+              {copied ? '履歴をコピーしました' : '履歴をコピー'}
+            </Button>
             <Button
               variant="subtle"
               size="xs"
-              onClick={handleCopy}
+              onClick={handleCopyCsv}
               disabled={history.length === 0}
             >
-              {copied ? '履歴をコピーしました' : '履歴をコピー'}
+              {csvCopied ? '履歴をCSVコピーしました' : '履歴をCSVコピー'}
             </Button>
             <Button variant="subtle" size="xs" onClick={onClear} disabled={history.length === 0}>
               履歴をクリア
