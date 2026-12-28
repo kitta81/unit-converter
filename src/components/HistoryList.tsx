@@ -1,6 +1,12 @@
 import { Button, Group, List, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useState } from 'react';
-import { filterHistory, formatHistoryAsCsv, formatResult, getUnit } from '../domain/logic';
+import {
+  countHistoryByCategory,
+  filterHistory,
+  formatHistoryAsCsv,
+  formatResult,
+  getUnit,
+} from '../domain/logic';
 import type { ConversionHistoryEntry, DecimalPlaces } from '../domain/types';
 
 interface HistoryListProps {
@@ -85,6 +91,13 @@ export function HistoryList({
             </Button>
           </Group>
         </Group>
+        <Text c="dimmed" size="sm">
+          履歴カテゴリ別件数:{' '}
+          {countHistoryByCategory(history)
+            .filter((entry) => entry.count > 0)
+            .map((entry) => `${entry.label}${entry.count}件`)
+            .join('、') || 'なし'}
+        </Text>
         <TextInput
           label="履歴を検索"
           placeholder="単位・値で絞り込み"
