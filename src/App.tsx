@@ -100,16 +100,17 @@ export default function App() {
     if (conversionKey === null || inputValue === null || result === null) return;
     if (conversionKey === recordedKeyRef.current) return;
     // 入力途中の値で履歴が埋まらないよう、800ms安定してから記録する
-    const entry: ConversionHistoryEntry = {
-      id: crypto.randomUUID(),
-      category: settings.category,
-      fromUnit: settings.fromUnit,
-      toUnit: settings.toUnit,
-      inputValue,
-      resultValue: result,
-    };
     const timer = setTimeout(() => {
       recordedKeyRef.current = conversionKey;
+      const entry: ConversionHistoryEntry = {
+        id: crypto.randomUUID(),
+        category: settings.category,
+        fromUnit: settings.fromUnit,
+        toUnit: settings.toUnit,
+        inputValue,
+        resultValue: result,
+        recordedAt: new Date().toISOString(),
+      };
       setHistory((prev) => addToHistory(prev, entry));
     }, 800);
     return () => clearTimeout(timer);
@@ -150,8 +151,7 @@ export default function App() {
     const latest = history[0];
     if (!latest) return;
     // 復元した変換を履歴へ重複追加しないよう、記録済みとして扱う
-    recordedKeyRef.current =
-      `${latest.category}|${latest.fromUnit}|${latest.toUnit}|${latest.inputValue}`;
+    recordedKeyRef.current = `${latest.category}|${latest.fromUnit}|${latest.toUnit}|${latest.inputValue}`;
     setSettings({
       category: latest.category,
       fromUnit: latest.fromUnit,

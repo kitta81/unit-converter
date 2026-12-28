@@ -345,6 +345,39 @@ export function addToHistory(
 }
 
 /**
+ * 変換履歴の中で最も古い記録日時（ISO文字列）を返す。
+ * 日時なし（null／未設定）の既存履歴と不正な日時は除外し、
+ * 該当がなければ null を返す。
+ */
+export function oldestHistoryDate(history: ConversionHistoryEntry[]): string | null {
+  let oldest: string | null = null;
+  let oldestTime = Number.POSITIVE_INFINITY;
+  for (const entry of history) {
+    if (!entry.recordedAt) continue;
+    const time = new Date(entry.recordedAt).getTime();
+    if (Number.isNaN(time)) continue;
+    if (time < oldestTime) {
+      oldestTime = time;
+      oldest = entry.recordedAt;
+    }
+  }
+  return oldest;
+}
+
+/** 記録日時（ISO文字列）を「YYYY/MM/DD HH:mm:ss」形式で表示する。 */
+export function formatHistoryDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('ja-JP', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(new Date(iso));
+}
+
+/**
  * 変換履歴を検索文字列で絞り込む。カテゴリ名・単位名・記号・入力値・結果値への
  * 部分一致で、大文字小文字は区別しない。値は画面表示形式（カンマ区切り・
  * 小数点桁数・指数表記）と生の数値文字列の両方で一致させる。

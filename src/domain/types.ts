@@ -49,6 +49,8 @@ export interface ConversionHistoryEntry {
   toUnit: string;
   inputValue: number;
   resultValue: number;
+  /** 記録日時（ISO文字列）。日時記録より前の既存履歴は null／未設定で日時なしとして扱う */
+  recordedAt?: string | null;
 }
 
 /** お気に入り変換の1件（カテゴリ・変換元・変換先の組み合わせ）。localStorageに保存する。 */
