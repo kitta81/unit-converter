@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.11.0...unit-converter-v0.12.0) (2026-12-28)
+
+
+### 新機能
+
+* お気に入り変換のCSVコピーボタンを追加する ([#51](https://github.com/kitta81/unit-converter/issues/51)) ([a93d222](https://github.com/kitta81/unit-converter/commit/a93d222466ae832ca85acdbfa3583a28c3fdba91))
+* カテゴリ別お気に入り件数を表示する ([#53](https://github.com/kitta81/unit-converter/issues/53)) ([41bdfd0](https://github.com/kitta81/unit-converter/commit/41bdfd053986203fefdef2d425d7d731de250c6d))
+
 ## [0.11.0](https://github.com/kitta81/unit-converter/compare/unit-converter-v0.10.0...unit-converter-v0.11.0) (2026-12-27)
 
 
