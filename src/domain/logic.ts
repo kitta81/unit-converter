@@ -423,6 +423,20 @@ export function formatFavoritesAsCsv(favorites: FavoriteConversion[]): string {
   return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
 }
 
+/**
+ * カテゴリ別のお気に入り件数を、全カテゴリ分カテゴリ定義順に返す。
+ * 件数0のカテゴリも含める（表示側で絞る）。
+ */
+export function countFavoritesByCategory(
+  favorites: FavoriteConversion[],
+): { category: CategoryId; label: string; count: number }[] {
+  return CATEGORIES.map((category) => ({
+    category: category.id,
+    label: category.label,
+    count: favorites.filter((favorite) => favorite.category === category.id).length,
+  }));
+}
+
 /** お気に入りの組み合わせが設定と一致するか。 */
 function isSameConversion(favorite: FavoriteConversion, settings: ConverterSettings): boolean {
   return (

@@ -1,6 +1,11 @@
 import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
-import { formatFavoritesAsCsv, getCategory, getUnit } from '../domain/logic';
+import {
+  countFavoritesByCategory,
+  formatFavoritesAsCsv,
+  getCategory,
+  getUnit,
+} from '../domain/logic';
 import type { FavoriteConversion } from '../domain/types';
 
 interface FavoriteListProps {
@@ -20,7 +25,7 @@ function favoriteLabel(favorite: FavoriteConversion): string {
   return `${getCategory(favorite.category).label} ${from.label} (${from.symbol}) → ${to.label} (${to.symbol})`;
 }
 
-/** お気に入り変換の一覧。タップで組み合わせを適用し、CSVコピー・上へ移動・個別削除・全削除もできる。 */
+/** お気に入り変換の一覧。カテゴリ別件数を常時表示し、タップで組み合わせを適用、CSVコピー・上へ移動・個別削除・全削除もできる。 */
 export function FavoriteList({
   favorites,
   onApply,
@@ -85,6 +90,13 @@ export function FavoriteList({
             </Button>
           </Group>
         </Group>
+        <Text c="dimmed" size="sm">
+          カテゴリ別件数:{' '}
+          {countFavoritesByCategory(favorites)
+            .filter((entry) => entry.count > 0)
+            .map((entry) => `${entry.label}${entry.count}件`)
+            .join('、') || 'なし'}
+        </Text>
         {favorites.length === 0 ? (
           <Text c="dimmed" size="sm">
             まだお気に入りはありません

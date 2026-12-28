@@ -3,6 +3,7 @@ import {
   CATEGORIES,
   HISTORY_LIMIT,
   addFavorite,
+  countFavoritesByCategory,
   addToHistory,
   isFavorite,
   moveFavoriteUp,
@@ -519,5 +520,30 @@ describe('formatFavoritesAsCsv（お気に入り変換のCSVコピー）', () =>
 
   it('お気に入りが空ならヘッダーだけを返す', () => {
     expect(formatFavoritesAsCsv([])).toBe('カテゴリ,変換元単位,変換先単位');
+  });
+});
+
+describe('countFavoritesByCategory（カテゴリ別お気に入り件数）', () => {
+  it('全カテゴリ分をカテゴリ定義順に返し、件数を数える', () => {
+    const favorites: FavoriteConversion[] = [
+      { id: 'fav-1', category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+      { id: 'fav-2', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' },
+      { id: 'fav-3', category: 'length', fromUnit: 'm', toUnit: 'km' },
+    ];
+    const counts = countFavoritesByCategory(favorites);
+    expect(counts.map((c) => c.category)).toEqual(CATEGORIES.map((c) => c.id));
+    expect(counts.find((c) => c.category === 'length')).toEqual({
+      category: 'length',
+      label: '長さ',
+      count: 2,
+    });
+    expect(counts.find((c) => c.category === 'temperature')?.count).toBe(1);
+    expect(counts.find((c) => c.category === 'weight')?.count).toBe(0);
+  });
+
+  it('お気に入りが空なら全カテゴリ0件を返す', () => {
+    const counts = countFavoritesByCategory([]);
+    expect(counts).toHaveLength(CATEGORIES.length);
+    expect(counts.every((c) => c.count === 0)).toBe(true);
   });
 });

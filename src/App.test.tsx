@@ -537,4 +537,25 @@ describe('App（お気に入り変換）', () => {
       await screen.findByRole('button', { name: 'お気に入りCSVをコピーできませんでした' }),
     ).toBeInTheDocument();
   });
+
+  it('カテゴリ別お気に入り件数が表示され、追加・削除で更新される', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        version: 3,
+        settings: { category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+        favorites: [
+          { id: 'fav-1', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' },
+        ],
+        decimalPlaces: 'auto',
+      }),
+    );
+    render(<App />);
+    expect(screen.getByText('カテゴリ別件数: 温度1件')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'お気に入りに追加' }));
+    expect(screen.getByText('カテゴリ別件数: 長さ1件、温度1件')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'お気に入りを全削除' }));
+    expect(screen.getByText('カテゴリ別件数: なし')).toBeInTheDocument();
+  });
 });
