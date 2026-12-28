@@ -16,6 +16,8 @@ import {
   filterHistory,
   formatFavoritesAsCsv,
   formatHistoryAsCsv,
+  formatHistoryDateTime,
+  oldestHistoryDate,
   filterUnits,
   formatResult,
   getCategory,
@@ -580,5 +582,40 @@ describe('countHistoryByCategory（カテゴリ別履歴件数）', () => {
     const counts = countHistoryByCategory([]);
     expect(counts).toHaveLength(CATEGORIES.length);
     expect(counts.every((c) => c.count === 0)).toBe(true);
+  });
+});
+
+describe('oldestHistoryDate（変換履歴の最古日時）', () => {
+  const hist = (id: string, recordedAt?: string | null): ConversionHistoryEntry => ({
+    id,
+    category: 'length',
+    fromUnit: 'cm',
+    toUnit: 'inch',
+    inputValue: 1,
+    resultValue: 1,
+    recordedAt,
+  });
+  it('日時を持つ履歴の中で最も古い日時を返す', () => {
+    expect(
+      oldestHistoryDate([
+        hist('b', '2026-12-28T02:00:00.000Z'),
+        hist('a', '2026-12-28T01:00:00.000Z'),
+      ]),
+    ).toBe('2026-12-28T01:00:00.000Z');
+  });
+  it('日時なしの既存履歴は計算から除外する', () => {
+    expect(
+      oldestHistoryDate([hist('b', '2026-12-28T02:00:00.000Z'), hist('a', null), hist('c')]),
+    ).toBe('2026-12-28T02:00:00.000Z');
+  });
+  it('全件日時なし・空・不正な日時のみなら null を返す', () => {
+    expect(oldestHistoryDate([hist('a'), hist('b', null)])).toBeNull();
+    expect(oldestHistoryDate([])).toBeNull();
+    expect(oldestHistoryDate([hist('a', 'not-a-date')])).toBeNull();
+  });
+  it('日時を YYYY/MM/DD HH:mm:ss 形式で表示する', () => {
+    expect(formatHistoryDateTime('2026-12-28T01:02:03.000Z')).toMatch(
+      /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/,
+    );
   });
 });

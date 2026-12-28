@@ -4,6 +4,8 @@ import {
   countHistoryByCategory,
   filterHistory,
   formatHistoryAsCsv,
+  formatHistoryDateTime,
+  oldestHistoryDate,
   formatResult,
   getUnit,
 } from '../domain/logic';
@@ -37,6 +39,7 @@ export function HistoryList({
   const visibleHistory = filterHistory(history, query, decimalPlaces);
   const copied = history.length > 0 && copiedFor === history;
   const historyCsv = formatHistoryAsCsv(history, decimalPlaces);
+  const oldestDate = oldestHistoryDate(history);
   const csvCopied = history.length > 0 && copiedCsvText === historyCsv;
 
   const handleCopy = async () => {
@@ -97,6 +100,9 @@ export function HistoryList({
             .filter((entry) => entry.count > 0)
             .map((entry) => `${entry.label}${entry.count}件`)
             .join('、') || 'なし'}
+        </Text>
+        <Text c="dimmed" size="sm">
+          最古の履歴日時: {oldestDate ? formatHistoryDateTime(oldestDate) : '記録なし'}
         </Text>
         <TextInput
           label="履歴を検索"

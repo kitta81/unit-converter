@@ -329,6 +329,19 @@ describe('App（変換履歴）', () => {
     expect(screen.getByText('履歴カテゴリ別件数: なし')).toBeInTheDocument();
   });
 
+  it('変換履歴の最古日時が表示される', () => {
+    render(<App />);
+    expect(screen.getByText('最古の履歴日時: 記録なし')).toBeInTheDocument();
+    const input = screen.getByLabelText('変換する値');
+    fireEvent.change(input, { target: { value: '2.54' } });
+    settle();
+    expect(
+      screen.getByText(/最古の履歴日時: \d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '履歴をクリア' }));
+    expect(screen.getByText('最古の履歴日時: 記録なし')).toBeInTheDocument();
+  });
+
   it('履歴をCSVコピーボタンで履歴全件をCSV形式でコピーする', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
