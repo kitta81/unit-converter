@@ -437,6 +437,20 @@ export function countFavoritesByCategory(
   }));
 }
 
+/**
+ * カテゴリ別の変換履歴件数を、全カテゴリ分カテゴリ定義順に返す。
+ * 件数0のカテゴリも含める（表示側で絞る）。
+ */
+export function countHistoryByCategory(
+  history: ConversionHistoryEntry[],
+): { category: CategoryId; label: string; count: number }[] {
+  return CATEGORIES.map((category) => ({
+    category: category.id,
+    label: category.label,
+    count: history.filter((entry) => entry.category === category.id).length,
+  }));
+}
+
 /** お気に入りの組み合わせが設定と一致するか。 */
 function isSameConversion(favorite: FavoriteConversion, settings: ConverterSettings): boolean {
   return (
