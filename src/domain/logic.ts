@@ -404,6 +404,25 @@ export function formatHistoryAsCsv(
   return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
 }
 
+/**
+ * お気に入り変換全体（登録順のまま）をCSV形式のテキストにする。
+ * ヘッダーは カテゴリ,変換元単位,変換先単位 で、単位は「名前 (記号)」形式。
+ * お気に入りが空ならヘッダーのみ。
+ */
+export function formatFavoritesAsCsv(favorites: FavoriteConversion[]): string {
+  const header = ['カテゴリ', '変換元単位', '変換先単位'];
+  const unitLabel = (category: CategoryId, unitId: string) => {
+    const unitDef = getUnit(category, unitId);
+    return `${unitDef.label} (${unitDef.symbol})`;
+  };
+  const rows = favorites.map((favorite) => [
+    getCategory(favorite.category).label,
+    unitLabel(favorite.category, favorite.fromUnit),
+    unitLabel(favorite.category, favorite.toUnit),
+  ]);
+  return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
+}
+
 /** お気に入りの組み合わせが設定と一致するか。 */
 function isSameConversion(favorite: FavoriteConversion, settings: ConverterSettings): boolean {
   return (
