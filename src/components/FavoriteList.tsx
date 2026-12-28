@@ -36,6 +36,10 @@ export function FavoriteList({
 }: FavoriteListProps) {
   const favoritesCsv = formatFavoritesAsCsv(favorites);
   const [query, setQuery] = useState('');
+  // 空になったら検索をリセットし、次に追加した項目が古い絞り込みで隠れないようにする
+  if (favorites.length === 0 && query !== '') {
+    setQuery('');
+  }
   const visibleFavorites = filterFavorites(favorites, query);
   // コピー結果の表示は、その内容をコピーしたときだけ出す（お気に入りが変わると自動的に戻る）
   const [copyState, setCopyState] = useState<{ csv: string; ok: boolean } | null>(null);
