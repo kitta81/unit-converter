@@ -1,5 +1,6 @@
 import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
-import { getCategory, getUnit } from '../domain/logic';
+import { useState } from 'react';
+import { formatFavoritesAsCsv, getCategory, getUnit } from '../domain/logic';
 import type { FavoriteConversion } from '../domain/types';
 
 interface FavoriteListProps {
@@ -19,7 +20,7 @@ function favoriteLabel(favorite: FavoriteConversion): string {
   return `${getCategory(favorite.category).label} ${from.label} (${from.symbol}) → ${to.label} (${to.symbol})`;
 }
 
-/** お気に入り変換の一覧。タップで組み合わせを適用し、上へ移動・個別削除・全削除もできる。 */
+/** お気に入り変換の一覧。タップで組み合わせを適用し、CSVコピー・上へ移動・個別削除・全削除もできる。 */
 export function FavoriteList({
   favorites,
   onApply,
@@ -27,6 +28,29 @@ export function FavoriteList({
   onClearAll,
   onMoveUp,
 }: FavoriteListProps) {
+  const favoritesCsv = formatFavoritesAsCsv(favorites);
+  // コピー結果の表示は、その内容をコピーしたときだけ出す（お気に入りが変わると自動的に戻る）
+  const [copyState, setCopyState] = useState<{ csv: string; ok: boolean } | null>(null);
+  const copied = copyState && copyState.csv === favoritesCsv ? copyState.ok : null;
+
+  const handleCopyCsv = async () => {
+    try {
+      // 非セキュアなコンテキスト等では Clipboard API 自体が無い
+      if (!navigator.clipboard) throw new Error('Clipboard API is not supported');
+      await navigator.clipboard.writeText(favoritesCsv);
+      setCopyState({ csv: favoritesCsv, ok: true });
+    } catch {
+      setCopyState({ csv: favoritesCsv, ok: false });
+    }
+  };
+
+  const csvAriaLabel =
+    copied === null
+      ? 'お気に入りをCSVコピー'
+      : copied
+        ? 'お気に入りCSVをコピーしました'
+        : 'お気に入りCSVをコピーできませんでした';
+
   return (
     <Paper withBorder p="md" radius="md">
       <Stack gap="xs">
@@ -34,16 +58,32 @@ export function FavoriteList({
           <Title order={2} size="h4">
             お気に入り変換（{favorites.length}件）
           </Title>
-          <Button
-            variant="subtle"
-            size="xs"
-            color="red"
-            aria-label="お気に入りを全削除"
-            onClick={onClearAll}
-            disabled={favorites.length === 0}
-          >
-            お気に入りを全削除
-          </Button>
+          <Group gap="xs">
+            <Button
+              variant="subtle"
+              size="xs"
+              aria-live="polite"
+              aria-label={csvAriaLabel}
+              onClick={handleCopyCsv}
+              disabled={favorites.length === 0}
+            >
+              {copied === null
+                ? 'お気に入りをCSVコピー'
+                : copied
+                  ? 'CSVをコピーしました'
+                  : 'CSVをコピーできませんでした'}
+            </Button>
+            <Button
+              variant="subtle"
+              size="xs"
+              color="red"
+              aria-label="お気に入りを全削除"
+              onClick={onClearAll}
+              disabled={favorites.length === 0}
+            >
+              お気に入りを全削除
+            </Button>
+          </Group>
         </Group>
         {favorites.length === 0 ? (
           <Text c="dimmed" size="sm">
