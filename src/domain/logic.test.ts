@@ -4,6 +4,7 @@ import {
   HISTORY_LIMIT,
   addFavorite,
   countFavoritesByCategory,
+  countHistoryByCategory,
   addToHistory,
   isFavorite,
   moveFavoriteUp,
@@ -543,6 +544,24 @@ describe('countFavoritesByCategory（カテゴリ別お気に入り件数）', (
 
   it('お気に入りが空なら全カテゴリ0件を返す', () => {
     const counts = countFavoritesByCategory([]);
+    expect(counts).toHaveLength(CATEGORIES.length);
+    expect(counts.every((c) => c.count === 0)).toBe(true);
+  });
+});
+
+describe('countHistoryByCategory（カテゴリ別履歴件数）', () => {
+  const hist = (id: string, category: ConversionHistoryEntry['category']): ConversionHistoryEntry => ({
+    id, category, fromUnit: 'cm', toUnit: 'inch', inputValue: 1, resultValue: 1,
+  });
+  it('全カテゴリ分をカテゴリ定義順に返し、件数を数える', () => {
+    const counts = countHistoryByCategory([hist('a','length'), hist('b','temperature'), hist('c','length')]);
+    expect(counts.map((c) => c.category)).toEqual(CATEGORIES.map((c) => c.id));
+    expect(counts.find((c) => c.category === 'length')).toEqual({ category: 'length', label: '長さ', count: 2 });
+    expect(counts.find((c) => c.category === 'temperature')?.count).toBe(1);
+    expect(counts.find((c) => c.category === 'weight')?.count).toBe(0);
+  });
+  it('履歴が空なら全カテゴリ0件を返す', () => {
+    const counts = countHistoryByCategory([]);
     expect(counts).toHaveLength(CATEGORIES.length);
     expect(counts.every((c) => c.count === 0)).toBe(true);
   });

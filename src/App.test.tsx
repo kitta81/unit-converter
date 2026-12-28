@@ -314,6 +314,21 @@ describe('App（変換履歴）', () => {
     expect(screen.getByRole('button', { name: '履歴をコピーしました' })).toBeInTheDocument();
   });
 
+  it('履歴カテゴリ別件数が表示され、記録とクリアで更新される', () => {
+    render(<App />);
+    expect(screen.getByText('履歴カテゴリ別件数: なし')).toBeInTheDocument();
+    const input = screen.getByLabelText('変換する値');
+    fireEvent.change(input, { target: { value: '2.54' } });
+    settle();
+    fireEvent.change(input, { target: { value: '100' } });
+    settle();
+    expect(screen.getByText('履歴カテゴリ別件数: 長さ2件')).toBeInTheDocument();
+    // お気に入り側のラベルとは区別される
+    expect(screen.getByText('カテゴリ別件数: なし')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '履歴をクリア' }));
+    expect(screen.getByText('履歴カテゴリ別件数: なし')).toBeInTheDocument();
+  });
+
   it('履歴をCSVコピーボタンで履歴全件をCSV形式でコピーする', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
