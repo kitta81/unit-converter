@@ -505,4 +505,36 @@ describe('App（お気に入り変換）', () => {
     fireEvent.change(to, { target: { value: '存在しない単位' } });
     expect(await screen.findByText('該当する単位がありません')).toBeInTheDocument();
   });
+
+  it('お気に入りをCSVコピーでき、0件では無効で、お気に入りが変わると表示が戻る', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'お気に入りをCSVコピー' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'お気に入りに追加' }));
+    const copyButton = screen.getByRole('button', { name: 'お気に入りをCSVコピー' });
+    expect(copyButton).toBeEnabled();
+    await user.click(copyButton);
+    expect(writeText).toHaveBeenCalledWith(
+      'カテゴリ,変換元単位,変換先単位\n長さ,センチメートル (cm),インチ (in)',
+    );
+    expect(
+      await screen.findByRole('button', { name: 'お気に入りCSVをコピーしました' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'お気に入りから削除' }));
+    expect(screen.getByRole('button', { name: 'お気に入りをCSVコピー' })).toBeDisabled();
+  });
+
+  it('お気に入りのCSVコピーに失敗したら失敗を表示する', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'お気に入りに追加' }));
+    await user.click(screen.getByRole('button', { name: 'お気に入りをCSVコピー' }));
+    expect(
+      await screen.findByRole('button', { name: 'お気に入りCSVをコピーできませんでした' }),
+    ).toBeInTheDocument();
+  });
 });

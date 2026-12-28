@@ -12,6 +12,7 @@ import {
   convert,
   convertToAll,
   filterHistory,
+  formatFavoritesAsCsv,
   formatHistoryAsCsv,
   filterUnits,
   formatResult,
@@ -498,5 +499,25 @@ describe('formatHistoryAsCsv（変換履歴のCSVコピー）', () => {
   it('結果は小数点桁数を反映し、空履歴はヘッダーのみ', () => {
     expect(formatHistoryAsCsv([history[0]], 2)).toContain('長さ,100,cm,39.37,in');
     expect(formatHistoryAsCsv([])).toBe('カテゴリ,入力値,変換元単位,結果,変換先単位');
+  });
+});
+
+describe('formatFavoritesAsCsv（お気に入り変換のCSVコピー）', () => {
+  it('ヘッダー行とお気に入り全件を登録順にCSVにする', () => {
+    const favorites: FavoriteConversion[] = [
+      { id: 'fav-1', category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+      { id: 'fav-2', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' },
+    ];
+    expect(formatFavoritesAsCsv(favorites)).toBe(
+      [
+        'カテゴリ,変換元単位,変換先単位',
+        '長さ,センチメートル (cm),インチ (in)',
+        '温度,摂氏 (℃),ケルビン (K)',
+      ].join('\n'),
+    );
+  });
+
+  it('お気に入りが空ならヘッダーだけを返す', () => {
+    expect(formatFavoritesAsCsv([])).toBe('カテゴリ,変換元単位,変換先単位');
   });
 });
