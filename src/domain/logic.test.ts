@@ -13,6 +13,7 @@ import {
   DEFAULT_SETTINGS,
   convert,
   convertToAll,
+  filterFavorites,
   filterHistory,
   formatFavoritesAsCsv,
   formatHistoryAsCsv,
@@ -617,5 +618,29 @@ describe('oldestHistoryDate（変換履歴の最古日時）', () => {
     expect(formatHistoryDateTime('2026-12-28T01:02:03.000Z')).toMatch(
       /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/,
     );
+  });
+});
+
+describe('filterFavorites（お気に入り変換の検索絞り込み）', () => {
+  const favorites: FavoriteConversion[] = [
+    { id: 'a', category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+    { id: 'b', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' },
+  ];
+
+  it('空文字・空白だけでは全件を返す', () => {
+    expect(filterFavorites(favorites, '')).toEqual(favorites);
+    expect(filterFavorites(favorites, '  ')).toEqual(favorites);
+  });
+
+  it('カテゴリ名・単位名・記号で部分一致し、大文字小文字を区別しない', () => {
+    expect(filterFavorites(favorites, 'CM').map((f) => f.id)).toEqual(['a']);
+    expect(filterFavorites(favorites, 'インチ').map((f) => f.id)).toEqual(['a']);
+    expect(filterFavorites(favorites, '温度').map((f) => f.id)).toEqual(['b']);
+    expect(filterFavorites(favorites, 'ケルビン').map((f) => f.id)).toEqual(['b']);
+  });
+
+  it('一致しなければ空配列を返し、元の配列を変更しない', () => {
+    expect(filterFavorites(favorites, 'キログラム')).toEqual([]);
+    expect(favorites).toHaveLength(2);
   });
 });

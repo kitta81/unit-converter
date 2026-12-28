@@ -442,6 +442,67 @@ describe('App（お気に入り変換）', () => {
     expect(resultText()).toBe('303.15 K');
   });
 
+  it('お気に入りを検索で絞り込め、件数表示は全件のままになる', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        version: 3,
+        settings: { category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+        favorites: [
+          { id: 'fav-1', category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+          { id: 'fav-2', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' },
+        ],
+        decimalPlaces: 'auto',
+      }),
+    );
+    render(<App />);
+    const search = screen.getByLabelText('お気に入りを検索');
+    await user.type(search, '温度');
+    expect(
+      screen.getByRole('button', { name: 'お気に入りを適用: 温度 摂氏 (℃) → ケルビン (K)' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: 'お気に入りを適用: 長さ センチメートル (cm) → インチ (in)',
+      }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'お気に入り変換（2件）' })).toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, 'キログラム');
+    expect(screen.getByText('検索に一致するお気に入りはありません')).toBeInTheDocument();
+  });
+
+  it('お気に入りが空になると検索がリセットされ、次に追加した項目が表示される', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        version: 3,
+        settings: { category: 'length', fromUnit: 'cm', toUnit: 'inch' },
+        favorites: [
+          { id: 'fav-2', category: 'temperature', fromUnit: 'celsius', toUnit: 'kelvin' },
+        ],
+        decimalPlaces: 'auto',
+      }),
+    );
+    render(<App />);
+    await user.type(screen.getByLabelText('お気に入りを検索'), '温度');
+    await user.click(screen.getByRole('button', { name: 'お気に入りを全削除' }));
+    expect(screen.getByLabelText('お気に入りを検索')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'お気に入りに追加' }));
+    expect(
+      screen.getByRole('button', {
+        name: 'お気に入りを適用: 長さ センチメートル (cm) → インチ (in)',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('お気に入りが空のとき検索欄は無効になる', () => {
+    render(<App />);
+    expect(screen.getByLabelText('お気に入りを検索')).toBeDisabled();
+  });
+
   it('お気に入りを全削除でき、0件のときはボタンが無効になる', async () => {
     const user = userEvent.setup();
     localStorage.setItem(

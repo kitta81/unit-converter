@@ -1,7 +1,8 @@
-import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useState } from 'react';
 import {
   countFavoritesByCategory,
+  filterFavorites,
   formatFavoritesAsCsv,
   getCategory,
   getUnit,
@@ -25,7 +26,7 @@ function favoriteLabel(favorite: FavoriteConversion): string {
   return `${getCategory(favorite.category).label} ${from.label} (${from.symbol}) → ${to.label} (${to.symbol})`;
 }
 
-/** お気に入り変換の一覧。カテゴリ別件数を常時表示し、タップで組み合わせを適用、CSVコピー・上へ移動・個別削除・全削除もできる。 */
+/** お気に入り変換の一覧。カテゴリ別件数を常時表示し、検索絞り込み・タップで組み合わせを適用、CSVコピー・上へ移動・個別削除・全削除もできる。絞り込みは表示だけに効き、件数・CSVコピー・全削除は全件に対して働く。 */
 export function FavoriteList({
   favorites,
   onApply,
@@ -34,6 +35,12 @@ export function FavoriteList({
   onMoveUp,
 }: FavoriteListProps) {
   const favoritesCsv = formatFavoritesAsCsv(favorites);
+  const [query, setQuery] = useState('');
+  // 空になったら検索をリセットし、次に追加した項目が古い絞り込みで隠れないようにする
+  if (favorites.length === 0 && query !== '') {
+    setQuery('');
+  }
+  const visibleFavorites = filterFavorites(favorites, query);
   // コピー結果の表示は、その内容をコピーしたときだけ出す（お気に入りが変わると自動的に戻る）
   const [copyState, setCopyState] = useState<{ csv: string; ok: boolean } | null>(null);
   const copied = copyState && copyState.csv === favoritesCsv ? copyState.ok : null;
@@ -97,12 +104,23 @@ export function FavoriteList({
             .map((entry) => `${entry.label}${entry.count}件`)
             .join('、') || 'なし'}
         </Text>
+        <TextInput
+          label="お気に入りを検索"
+          placeholder="カテゴリ・単位で絞り込み"
+          value={query}
+          onChange={(event) => setQuery(event.currentTarget.value)}
+          disabled={favorites.length === 0}
+        />
         {favorites.length === 0 ? (
           <Text c="dimmed" size="sm">
             まだお気に入りはありません
           </Text>
+        ) : visibleFavorites.length === 0 ? (
+          <Text c="dimmed" size="sm">
+            検索に一致するお気に入りはありません
+          </Text>
         ) : (
-          favorites.map((favorite, index) => {
+          visibleFavorites.map((favorite) => {
             const label = favoriteLabel(favorite);
             return (
               <Group key={favorite.id} gap="xs" wrap="nowrap">
@@ -118,7 +136,7 @@ export function FavoriteList({
                   variant="subtle"
                   aria-label={`お気に入りを上へ移動: ${label}`}
                   onClick={() => onMoveUp(favorite.id)}
-                  disabled={index === 0}
+                  disabled={favorites[0]?.id === favorite.id}
                 >
                   上へ
                 </Button>
