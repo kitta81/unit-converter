@@ -410,6 +410,33 @@ export function filterHistory(
   });
 }
 
+/**
+ * お気に入り変換を検索文字列で絞り込む。カテゴリ名・変換元／変換先の
+ * 単位名・記号への部分一致で、大文字小文字は区別しない。
+ * 空文字（空白のみ含む）では全件を返す。元の配列は変更しない。
+ */
+export function filterFavorites(
+  favorites: FavoriteConversion[],
+  query: string,
+): FavoriteConversion[] {
+  const normalized = query.trim().toLowerCase();
+  if (normalized === '') return [...favorites];
+  return favorites.filter((favorite) => {
+    const from = getUnit(favorite.category, favorite.fromUnit);
+    const to = getUnit(favorite.category, favorite.toUnit);
+    const haystack = [
+      getCategory(favorite.category).label,
+      from.label,
+      from.symbol,
+      to.label,
+      to.symbol,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalized);
+  });
+}
+
 // CSVの1セル分に整形する。カンマ・ダブルクォート・改行を含む値は
 // ダブルクォートで囲み、値中のダブルクォートは二重化する（RFC 4180）。
 function escapeCsvCell(value: string): string {
